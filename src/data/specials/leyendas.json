@@ -1,0 +1,19 @@
+{
+  "title": "Leyendas del Multiverso",
+  "image": "/images/multiverso.webp",
+  "order": 1,
+  "votes": {
+    "Spider-Man": 33,
+    "Avengers": 16,
+    "Superman": 9,
+    "Deadpool": 8,
+    "Thor": 6,
+    "X-Men": 5,
+    "Capitán América": 5,
+    "Batman": 4,
+    "Guardianes de la Galaxia": 4,
+    "Liga de la Justicia": 4,
+    "Wolverine": 3,
+    "Iron Man": 3
+  }
+}

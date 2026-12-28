@@ -1,0 +1,6 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#ffebb4"/><stop offset="1" stop-color="#d5a65a"/></linearGradient>
+<g id="half" fill="url(#g)">
+<path d="M47 34Q47 5 9 3q24 5 24 34l6-3-3-11 7 12zM32 41Q17 33 2 37q10 15 24 13l-13-9 19 7z"/>
+<path d="M50 31 27 44l5 18 9 8-6-17 9 8-2-13 8-9zm0 14-5 9 3 16-9-9 5 12 6 3zm-17 6 7 2-5-5zm3 16 1 11 13 20V80l-6-3 2 10z" fill-rule="evenodd"/>
+</g></defs><use href="#half"/><use href="#half" transform="translate(100 0) scale(-1 1)"/></svg>
