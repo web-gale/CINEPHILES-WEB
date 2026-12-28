@@ -23,17 +23,25 @@ export function setupMotion() {
       end: "bottom top",
       scrub: true,
     };
-    gsap.to(".hall", {
-      scale: 1.12,
-      yPercent: 6,
-      ease: "none",
-      scrollTrigger: hero,
-    });
-    gsap.to(".hero", {
-      yPercent: -12,
-      opacity: 0,
-      scrollTrigger: { ...hero, end: "bottom 35%" },
-    });
+    gsap.fromTo(
+      ".hall",
+      { scale: 1, yPercent: 0 },
+      {
+        scale: 1.12,
+        yPercent: 6,
+        ease: "none",
+        scrollTrigger: hero,
+      },
+    );
+    gsap.fromTo(
+      ".hero",
+      { opacity: 1, yPercent: 0, scale: 1 },
+      {
+        yPercent: -12,
+        opacity: 0,
+        scrollTrigger: { ...hero, end: "bottom 35%" },
+      },
+    );
     document.querySelectorAll(".reveal").forEach((el) =>
       gsap.from(el, {
         clipPath: "inset(0 0 100% 0)",

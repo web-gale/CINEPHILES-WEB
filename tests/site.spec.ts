@@ -238,6 +238,8 @@ test.describe("celular", () => {
   });
   test("intro automática, recursos y teclado", async ({ page }) => {
     await expect(page.locator(".intro")).toHaveCount(0, { timeout: 6000 });
+    await expect(page.locator(".hero")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".hero .join")).toBeInViewport();
     await expect(page.locator("h1")).toBeInViewport();
     await page.locator(".hamburger").tap();
     await page.keyboard.press("Escape");
