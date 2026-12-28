@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://web-gale.github.io/CINEPHILES-WEB/sitemap.xml
