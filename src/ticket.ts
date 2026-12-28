@@ -1,3 +1,4 @@
+import { asset } from "./asset";
 import QRCode from "qrcode";
 export type Booking = {
   name: string;
@@ -84,7 +85,7 @@ export async function printTicket(data: Booking, url: string) {
     ctx.drawImage(qr, 1044, 268, 264, 264);
   } else {
     const logo = new Image();
-    logo.src = "/cabra.svg";
+    logo.src = asset("/cabra.svg");
     await logo.decode();
     ctx.drawImage(logo, 1076, 286, 200, 200);
   }

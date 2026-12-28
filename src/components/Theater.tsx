@@ -1,3 +1,4 @@
+import { asset } from "../asset";
 import { useEffect, useRef, useState } from "react";
 import {
   Menu,
@@ -80,7 +81,7 @@ export function Header() {
       }}
     >
       <a href="#inicio" className="brand">
-        <img src={community.communityLogo} alt="" />
+        <img src={asset(community.communityLogo)} alt="" />
         Cinephiles
       </a>
       <button
@@ -195,7 +196,7 @@ export function Theater() {
             onClick={() => setTaps((v) => v + 1)}
             aria-label="Cabra de CINEPHILES"
           >
-            <img alt="" src="/cabra.svg" />
+            <img alt="" src={asset("/cabra.svg")} />
           </button>
           <i />
         </div>
@@ -229,7 +230,7 @@ export function Theater() {
         aria-label="Ir a la demo de CINEBOT"
         href="#cinebot"
       >
-        <img src="/images/bot.webp" alt="" />
+        <img src={asset("/images/bot.webp")} alt="" />
       </a>
       {intro && (
         <div className="intro">

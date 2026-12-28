@@ -4,10 +4,18 @@ import react from "@vitejs/plugin-react";
 export default defineConfig(({ mode }) => {
   const address = loadEnv(mode, process.cwd(), "SITE_").SITE_URL;
   const site = address ? new URL(address) : null;
-  if (site && (site.protocol !== "https:" || site.href !== site.origin + "/"))
-    throw Error("Usa el origen HTTPS del sitio en SITE_URL");
+  if (
+    site &&
+    (site.protocol !== "https:" ||
+      site.href !== site.origin + site.pathname ||
+      !/^\/([a-zA-Z0-9_.-]+\/)*$/.test(site.pathname))
+  )
+    throw Error(
+      "Usa una URL HTTPS en SITE_URL con barra final y sin parámetros",
+    );
   const url = site?.href;
   return {
+    base: site?.pathname ?? "/",
     plugins: [
       react(),
       {
@@ -16,7 +24,7 @@ export default defineConfig(({ mode }) => {
           return url
             ? html
                 .replace(
-                  'content="/portada.jpg"',
+                  `content="${site?.pathname}portada.jpg"`,
                   `content="${url}portada.jpg"`,
                 )
                 .replace(

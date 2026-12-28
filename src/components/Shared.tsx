@@ -46,7 +46,7 @@ export function Join({
 export function Share() {
   const [message, set] = useState("");
   async function share() {
-    const url = c.communityUrl || location.origin + "/";
+    const url = c.communityUrl || location.origin + import.meta.env.BASE_URL;
     try {
       if (navigator.share) await navigator.share({ title: "CINEPHILES", url });
       else {

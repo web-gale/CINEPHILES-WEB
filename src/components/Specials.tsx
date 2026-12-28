@@ -1,3 +1,4 @@
+import { asset } from "../asset";
 import { specials, type Special } from "../data/content";
 import { Trophy } from "lucide-react";
 function Poll({ votes }: { votes: Record<string, number> }) {
@@ -37,7 +38,7 @@ function Feature({ item }: { item: Special }) {
   return (
     <article>
       <div className="banner">
-        <img loading="lazy" src={item.image} alt="" />
+        <img loading="lazy" src={asset(item.image)} alt="" />
         <h3>{item.title}</h3>
       </div>
       {item.votes && <Poll votes={item.votes} />}

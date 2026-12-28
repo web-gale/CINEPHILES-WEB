@@ -1,3 +1,4 @@
+import { asset } from "./asset";
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Plus, ArrowUp } from "lucide-react";
@@ -30,7 +31,7 @@ function About() {
       <div className="wrap split">
         <div className="photo">
           <img
-            src="/images/proyector.webp"
+            src={asset("/images/proyector.webp")}
             loading="lazy"
             alt="Proyector de película de 35 mm"
           />
@@ -74,7 +75,11 @@ function Rooms() {
         <div className="rooms">
           {rooms.map((r, i) => (
             <article className={"room " + r.image} key={r.title}>
-              <img src={"/images/" + r.image + ".webp"} alt="" loading="lazy" />
+              <img
+                src={asset("/images/" + r.image + ".webp")}
+                alt=""
+                loading="lazy"
+              />
               <span className="eyebrow">Sala 0{i + 1}</span>
               <h3>{r.title}</h3>
               <small>{r.name}</small>
@@ -153,7 +158,7 @@ function Footer() {
   return (
     <footer>
       <div className="wrap">
-        <img src="/cabra.svg" alt="" width="64" />
+        <img src={asset("/cabra.svg")} alt="" width="64" />
         <h2>
           No solo compartimos cine.
           <br />

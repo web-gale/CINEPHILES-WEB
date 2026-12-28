@@ -1,3 +1,4 @@
+import { asset } from "../asset";
 import { useRef, useState, useEffect } from "react";
 import { Send, Bot as BotIcon } from "lucide-react";
 import { community } from "../config/community";
@@ -94,7 +95,7 @@ export function Bot({ client = demo }: { client?: BotClient }) {
         <div className="botart">
           <img
             loading="lazy"
-            src="/images/bot.webp"
+            src={asset("/images/bot.webp")}
             alt="Cabra robótica con una claqueta de cine"
           />
           <h2 className="reveal">CINEBOT</h2>

@@ -1,3 +1,4 @@
+import { asset } from "../asset";
 import { useEffect, useState } from "react";
 import { Ticket as Icon, Download, Share2 } from "lucide-react";
 import { community } from "../config/community";
@@ -158,7 +159,7 @@ export function Ticket() {
                   <strong>{name.trim() || "Tu butaca está lista."}</strong>
                   {genre}
                 </div>
-                <img src="/cabra.svg" alt="" />
+                <img src={asset("/cabra.svg")} alt="" />
               </div>
             )}
           </div>

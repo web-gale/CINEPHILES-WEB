@@ -64,10 +64,10 @@ En «Mi entrada» escribe un nombre, elige género y color, y genera la butaca. 
 | Especiales | [1366](docs/especiales-1366.jpg) | [390](docs/especiales-390.jpg) |
 | Entrada    | [1366](docs/entrada-1366.jpg)    | [390](docs/entrada-390.jpg)    |
 
-## Publicación estática cuando esté autorizada
+## Publicación estática
 
-1. Elige un alojamiento estático HTTPS que sirva la web en la raíz de un dominio o subdominio. Para una subcarpeta habría que adaptar las rutas absolutas.
-2. En las variables de compilación define `SITE_URL` con el origen HTTPS definitivo, sin ruta adicional. También puedes usar un archivo local `.env.production.local` con esa variable. No guardes secretos.
-3. Ejecuta `npm ci` y `npm run build`. Con el dominio configurado, Vite añade la URL canónica, el enlace absoluto de la imagen Open Graph, `sitemap.xml` y la referencia al mapa en `robots.txt`. Sin dominio se omiten el mapa y las etiquetas que requieren dirección definitiva.
-4. Revisa `dist/` con `npm run preview`. Cuando se autorice el despliegue, sube únicamente su contenido al alojamiento o selecciona `dist` como directorio de salida en el proveedor.
+1. GitHub Pages sirve los archivos de la rama `gh-pages` en https://web-gale.github.io/CINEPHILES-WEB/. La rama contiene solo la compilación.
+2. En las variables de compilación define `SITE_URL` con la URL HTTPS completa y barra final. Para esta web usa `SITE_URL=https://web-gale.github.io/CINEPHILES-WEB/`. También puedes usar un archivo local `.env.production.local` con esa variable. No guardes secretos.
+3. Ejecuta `npm ci` y `npm run build`. Con la URL configurada, Vite ajusta las rutas y añade la URL canónica, el enlace absoluto de la imagen Open Graph, `sitemap.xml` y la referencia al mapa en `robots.txt`. Sin dominio se omiten el mapa y las etiquetas que requieren dirección definitiva.
+4. Revisa `dist/` con `npm run preview`. Para actualizar GitHub Pages con autorización, conserva el historial de `gh-pages`, reemplaza el contenido con los archivos de `dist/` e incluye un archivo vacío `.nojekyll` en la raíz.
 5. Comprueba el sitio, la imagen de 1200 × 630, el mapa, los enlaces y la vista previa de WhatsApp en la URL pública. Una compilación local no publica la página.
