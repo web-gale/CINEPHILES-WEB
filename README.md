@@ -71,3 +71,14 @@ En «Mi entrada» escribe un nombre, elige género y color, y genera la butaca. 
 3. Ejecuta `npm ci` y `npm run build`. Con la URL configurada, Vite ajusta las rutas y añade la URL canónica, el enlace absoluto de la imagen Open Graph, `sitemap.xml` y la referencia al mapa en `robots.txt`. Sin dominio se omiten el mapa y las etiquetas que requieren dirección definitiva.
 4. Revisa `dist/` con `npm run preview`. Para actualizar GitHub Pages con autorización, conserva el historial de `gh-pages`, reemplaza el contenido con los archivos de `dist/` e incluye un archivo vacío `.nojekyll` en la raíz.
 5. Comprueba el sitio, la imagen de 1200 × 630, el mapa, los enlaces y la vista previa de WhatsApp en la URL pública. Una compilación local no publica la página.
+
+## Desplegar en Vercel
+
+La carpeta del proyecto contiene `vercel.json` con el preset de Vite. Vercel ejecuta `npm ci` y `npm run build` y publica `dist/`. Usa la raíz del proyecto y Node.js 24. La rama de GitHub Pages contiene una compilación específica para una subcarpeta y no debe usarse como origen de Vercel.
+
+1. Desde la carpeta con `package.json`, ejecuta `npx vercel login` y autoriza el dispositivo en tu navegador.
+2. Ejecuta `npx vercel link --scope alvaro-galeano`. Elige el proyecto de CINEPHILES o créalo si aún no existe. Verifica el equipo y la carpeta antes de continuar.
+3. Ejecuta `npx vercel deploy --prod --scope alvaro-galeano`. Verifica la URL devuelta, las imágenes, el QR, la portada social y el mapa del sitio.
+4. Para el dominio estándar, conserva las variables de sistema de Vercel habilitadas y deja `SITE_URL` sin definir. La compilación usa `VERCEL_PROJECT_PRODUCTION_URL` o, si falta, `VERCEL_URL`. Para un dominio propio puedes definir `SITE_URL` con su URL HTTPS y barra final y volver a desplegar.
+
+No incluyas tokens ni el directorio local `.vercel/` en el repositorio.
