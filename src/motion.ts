@@ -12,6 +12,9 @@ export function setupMotion() {
   document
     .querySelectorAll("section,footer")
     .forEach((e) => observer.observe(e));
+  // Las reglas desplegables cambian la posición de las secciones siguientes.
+  const refresh = () => ScrollTrigger.refresh(true);
+  document.addEventListener("toggle", refresh, true);
   const mm = gsap.matchMedia();
   mm.add("(prefers-reduced-motion: no-preference)", () => {
     const hero = {
@@ -31,40 +34,34 @@ export function setupMotion() {
       opacity: 0,
       scrollTrigger: { ...hero, end: "bottom 35%" },
     });
-    document
-      .querySelectorAll(".reveal")
-      .forEach((el) =>
-        gsap.from(el, {
-          clipPath: "inset(0 0 100% 0)",
-          y: 20,
-          duration: 0.85,
-          ease: "power3.out",
-          scrollTrigger: { trigger: el, start: "top 96%", once: true },
-        }),
-      );
-    document
-      .querySelectorAll<HTMLElement>("[data-count]")
-      .forEach((el) =>
-        gsap.from(el, {
-          innerText: 0,
-          snap: { innerText: 1 },
-          duration: 1.4,
-          scrollTrigger: { trigger: el, once: true },
-        }),
-      );
-    document
-      .querySelectorAll(".vote,.podium")
-      .forEach((el) =>
-        gsap.from(el.children, {
-          scaleX: el.matches(".vote") ? 0 : 1,
-          y: el.matches(".podium") ? 36 : 0,
-          opacity: 0,
-          transformOrigin: "left",
-          stagger: 0.1,
-          duration: 0.85,
-          scrollTrigger: { trigger: el, start: "top 95%", once: true },
-        }),
-      );
+    document.querySelectorAll(".reveal").forEach((el) =>
+      gsap.from(el, {
+        clipPath: "inset(0 0 100% 0)",
+        y: 20,
+        duration: 0.85,
+        ease: "power3.out",
+        scrollTrigger: { trigger: el, start: "top 96%", once: true },
+      }),
+    );
+    document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) =>
+      gsap.from(el, {
+        innerText: 0,
+        snap: { innerText: 1 },
+        duration: 1.4,
+        scrollTrigger: { trigger: el, once: true },
+      }),
+    );
+    document.querySelectorAll(".vote,.podium").forEach((el) =>
+      gsap.from(el.children, {
+        scaleX: el.matches(".vote") ? 0 : 1,
+        y: el.matches(".podium") ? 36 : 0,
+        opacity: 0,
+        transformOrigin: "left",
+        stagger: 0.1,
+        duration: 0.85,
+        scrollTrigger: { trigger: el, start: "top 95%", once: true },
+      }),
+    );
   });
   mm.add(
     "(hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference)",
@@ -115,5 +112,6 @@ export function setupMotion() {
   return () => {
     mm.revert();
     observer.disconnect();
+    document.removeEventListener("toggle", refresh, true);
   };
 }

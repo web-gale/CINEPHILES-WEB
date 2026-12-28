@@ -4,7 +4,12 @@ import { PNG } from "pngjs";
 import { readFileSync } from "node:fs";
 import jsQR from "jsqr";
 
-import { community as c, vip, contributor } from "../src/config/community";
+import {
+  community as c,
+  vip,
+  contributor,
+  daysSinceFoundation,
+} from "../src/config/community";
 const errorsByPage = new WeakMap<object, string[]>();
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
@@ -254,4 +259,45 @@ test.describe("celular", () => {
       true,
     );
   });
+});
+
+test("identidad, fecha de fundación, cuentas y normas por sala", async ({
+  page,
+}) => {
+  await expect(page.locator("#nosotros time")).toHaveText(
+    "19 de noviembre de 2025",
+  );
+  expect(daysSinceFoundation(new Date(2025, 10, 19, 23))).toBe(0);
+  expect(daysSinceFoundation(new Date(2026, 10, 19, 0))).toBe(365);
+  await expect(page.locator(".stats strong")).toHaveText([
+    String(c.statistics.Integrantes),
+    String(daysSinceFoundation()),
+  ]);
+  await expect(page.locator(".stats")).toContainText("Último recuento");
+  await expect(page.locator(".vip")).toContainText("cero reacciones");
+  for (const [room, count] of [
+    ["popcorn", 6],
+    ["bot", 10],
+  ] as const) {
+    await page.locator(".room." + room + " summary").click();
+    await expect(page.locator(".room." + room + " ol")).toBeVisible();
+    await expect(page.locator(".room." + room + " li")).toHaveCount(count);
+  }
+  await expect(page.locator(".cast")).toContainText("Fundador y dueño");
+  const contact = new URL(
+    (await page.locator("#equipo .join").getAttribute("href"))!,
+  );
+  expect(contact.origin).toBe("https://wa.me");
+  expect(contact.pathname).toBe("/" + c.contributorContact);
+  expect(contact.searchParams.get("text")).toBe(
+    "¡Hola! Me gustaría formar parte del equipo de aportadores de CINEPHILES. ¿Cuáles son los requisitos para colaborar con la comunidad?",
+  );
+  for (const [name, url] of [
+    ["Instagram", c.instagramUrl],
+    ["TikTok", c.tiktokUrl],
+  ]) {
+    await expect(
+      page.getByRole("link", { name: name + " · @kine.x7" }),
+    ).toHaveAttribute("href", url);
+  }
 });

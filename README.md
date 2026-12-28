@@ -22,7 +22,7 @@ Edita **src/config/community.ts** y guarda. Usa enlaces HTTPS completos, autoriz
 | communityUrl                         | Invitación a la comunidad. Activa portada, sala 1, cierre y QR de nuevas entradas. También es el enlace compartido. Si falta, se comparte la dirección de la web. |
 | mainGroupUrl                         | Invitación al grupo principal.                                                                                                                                    |
 | cinebotGroupUrl                      | Invitación al grupo del asistente.                                                                                                                                |
-| vipByRequest                         | Por defecto, `true` para recibir solicitudes.                                                                                                                     |
+| vipByRequest                         | En esta copia local, `false` habilita el enlace directo. Usa `true` para recibir solicitudes.                                                                     |
 | vipRequestContact                    | Número público para solicitudes VIP con código internacional, solo dígitos, sin + ni espacios. Mantén vipGroupUrl vacío en este modo.                             |
 | vipGroupUrl                          | Solo con autorización expresa para publicar la invitación. Cambia vipByRequest a `false` para habilitar el acceso directo.                                        |
 | contributorContact                   | Número público internacional de aportadores en el mismo formato. El sitio prepara el mensaje y el visitante decide si lo envía en WhatsApp.                       |
@@ -33,7 +33,7 @@ Vuelve a compilar después de cada cambio. Comprueba los destinos desde un celul
 ## Editar contenido
 
 - **Equipo.** Cambia `founderName` y agrega objetos con las claves `name` y `role` a `team` en la configuración. Usa los roles Administrador, Aportador o Colaborador según corresponda. CINEBOT se muestra por separado.
-- **Estadísticas.** Sustituye cada `null` de `statistics` por un número verificado. El cero se muestra. Los días son un valor manual.
+- **Estadísticas.** Sustituye cada `null` de `statistics` por un número verificado. El cero se muestra. Los integrantes corresponden al último recuento informado. Al cargar la web, los días se calculan desde `foundedOn` (AAAA-MM-DD), según la fecha local del visitante.
 - **Textos.** Edita las descripciones, reglas y preguntas en `src/data/content.ts`. Los textos de portada están en `src/components/Theater.tsx`, los créditos en `src/main.tsx` y los metadatos en `index.html`.
 - **Encuesta.** En `src/data/specials/leyendas.json` cambia el objeto `votes` con los nombres de las sagas y sus cantidades enteras de votos. Se calculan total, participantes, barras, podio y clasificación. La demo toma la primera encuesta ordenada.
 - **Nuevo especial.** Copia `src/data/specials/navidad.json` con otro nombre en esa carpeta. Asigna un título único a `title`, una ruta a `image` y un número de orden a `order`. Añade `votes` únicamente para una encuesta cerrada con resultados reales. Vite descubre los JSON al compilar.
@@ -52,7 +52,7 @@ En «Mi entrada» escribe un nombre, elige género y color, y genera la butaca. 
 ## Pruebas y capturas
 
 1. Con las dependencias instaladas, ejecuta `npx playwright install chromium` una vez o define `CHROMIUM_PATH` con la ruta a un Chromium existente.
-2. Ejecuta `npm run build` seguido de `npm test`. Deja libres los puertos 4173 y 5182. Playwright inicia los servidores de prueba. Se comprueban navegación, desbordes de 320 a 1920 px, sonido, trivia, preguntas, entrada, descarga, simulación de Web Share y accesibilidad automática con axe. La prueba de QR inyecta la dirección del servidor de prueba, decodifica el PNG y verifica el destino sin contactar WhatsApp.
+2. Ejecuta `npm run build` seguido de `npm test`. Deja libres los puertos 4173 y 5182. Playwright inicia los servidores de prueba. Se comprueban navegación, desbordes de 320 a 1920 px, sonido, trivia, preguntas, entrada, descarga, simulación de Web Share y accesibilidad automática con axe. Se decodifica el QR de la invitación configurada. Una segunda prueba inyecta la dirección del servidor de prueba, decodifica el PNG y verifica el destino sin contactar WhatsApp.
 3. Para regenerar las imágenes de documentación y la portada social, inicia Vite en el puerto 5173 y ejecuta `node scripts/captures.mjs` en otra terminal. Esto reemplaza las capturas de `docs/` y `public/portada.jpg`. Vuelve a compilar. Si personalizas la imagen social manualmente, conserva tu original.
 4. Antes de publicar, comprueba en un dispositivo real la lectura del QR, los permisos de compartir y el rendimiento. Las pruebas en Chromium con tamaños simulados no certifican el rendimiento de un modelo de teléfono.
 

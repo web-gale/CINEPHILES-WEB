@@ -7,11 +7,24 @@ import { Join, Share } from "./components/Shared";
 import { Bot } from "./components/Bot";
 import { Ticket } from "./components/Ticket";
 import { Specials } from "./components/Specials";
-import { community as c, contributor, social } from "./config/community";
+import {
+  community as c,
+  contributor,
+  social,
+  daysSinceFoundation,
+} from "./config/community";
 import { about, rooms, faq, original } from "./data/content";
 import { setupMotion } from "./motion";
 import "./style.css";
 function About() {
+  const statistics = {
+    ...c.statistics,
+    "Días de comunidad": daysSinceFoundation(),
+  };
+  const foundation = new Intl.DateTimeFormat("es", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(c.foundedOn));
   return (
     <section id="nosotros">
       <div className="wrap split">
@@ -31,13 +44,17 @@ function About() {
           {about.map((text) => (
             <p key={text}>{text}</p>
           ))}
+          <p>
+            Desde el <time dateTime={c.foundedOn}>{foundation}</time>
+          </p>
           <div className="stats">
-            {Object.entries(c.statistics).map(
+            {Object.entries(statistics).map(
               ([label, value]) =>
                 value !== null && (
                   <div key={label}>
                     <strong data-count>{value}</strong>
                     {label}
+                    {label === "Integrantes" && <small>Último recuento</small>}
                   </div>
                 ),
             )}
@@ -62,12 +79,25 @@ function Rooms() {
               <h3>{r.title}</h3>
               <small>{r.name}</small>
               <p>{r.description}</p>
-              {r.rules && (
+              {r.highlights && (
                 <ul>
-                  {r.rules.map((rule) => (
+                  {r.highlights.map((rule) => (
                     <li key={rule}>{rule}</li>
                   ))}
                 </ul>
+              )}
+              {r.rules && (
+                <details>
+                  <summary>
+                    {r.rulesTitle}
+                    <Plus />
+                  </summary>
+                  <ol>
+                    {r.rules.map((rule) => (
+                      <li key={rule}>{rule}</li>
+                    ))}
+                  </ol>
+                </details>
               )}
               <Join label={r.cta} url={r.url} />
             </article>
@@ -85,7 +115,7 @@ function Team() {
         <h2 className="reveal">Nuestro equipo</h2>
         <div className="cast">
           {[
-            { name: c.founderName, role: "Fundador" },
+            { name: c.founderName, role: "Fundador y dueño" },
             { name: "CINEBOT", role: "Asistente virtual" },
             ...c.team,
           ].map((member) => (
@@ -140,7 +170,13 @@ function Footer() {
           <p>by {original}</p>
         </div>
         {social.map((item) => (
-          <a className="social" key={item.name} href={item.url}>
+          <a
+            className="social"
+            key={item.name}
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {item.name}
           </a>
         ))}

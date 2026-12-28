@@ -832,7 +832,13 @@ footer h2 {
   flex-wrap: wrap;
 }
 .stats {
+  align-items: flex-start;
   justify-content: start;
+  gap: 20px;
+  font-size: 14px;
+}
+.wrap .stats small {
+  margin-top: 2px;
 }
 .stats strong {
   display: block;
@@ -906,6 +912,27 @@ footer h2 {
 }
 .room p {
   font-size: 16px;
+}
+.room details {
+  width: 100%;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.room summary {
+  padding: 14px 0;
+  align-items: center;
+  font-size: 15px;
+}
+.room ol {
+  padding: 0 0 16px 22px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.room li + li {
+  margin-top: 6px;
+}
+.room li::marker {
+  color: var(--light);
 }
 .room .btn {
   margin-top: auto;
@@ -1304,6 +1331,9 @@ footer.visible .credits {
     transform: translateY(72px);
     opacity: 0;
   }
+}
+.social:hover {
+  text-decoration: underline;
 }
 .social {
   display: inline-block;
