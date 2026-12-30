@@ -14,9 +14,10 @@ import {
   social,
   daysSinceFoundation,
 } from "./config/community";
-import { about, rooms, faq, original } from "./data/content";
+import { about, rooms, faq } from "./data/content";
 import { setupMotion } from "./motion";
 import "./style.css";
+import "./layout.css";
 function About() {
   const statistics = {
     ...c.statistics,
@@ -38,7 +39,7 @@ function About() {
           <Reel />
         </div>
         <div>
-          <span className="eyebrow">Nosotros</span>
+          <span className="eyebrow">Nuestra historia</span>
           <h2 className="reveal">
             No solo compartimos cine. <em>Compartimos experiencias.</em>
           </h2>
@@ -76,14 +77,18 @@ function Rooms() {
           {rooms.map((r, i) => (
             <article className={"room " + r.image} key={r.title}>
               <img
-                src={asset("/images/" + r.image + ".webp")}
+                src={asset(
+                  "/images/" +
+                    (r.image === "bot" ? "studio" : r.image) +
+                    ".webp",
+                )}
                 alt=""
                 loading="lazy"
               />
               <span className="eyebrow">Sala 0{i + 1}</span>
               <h3>{r.title}</h3>
-              <small>{r.name}</small>
-              <p>{r.description}</p>
+
+              <p>{r.pitch}</p>
               {r.highlights && (
                 <ul>
                   {r.highlights.map((rule) => (
@@ -97,6 +102,7 @@ function Rooms() {
                     {r.rulesTitle}
                     <Plus />
                   </summary>
+                  <p>{r.description}</p>
                   <ol>
                     {r.rules.map((rule) => (
                       <li key={rule}>{rule}</li>
@@ -104,7 +110,14 @@ function Rooms() {
                   </ol>
                 </details>
               )}
-              <Join label={r.cta} url={r.url} />
+              <div className="doors">
+                {r.image === "bot" && (
+                  <a href="#cinebot" className="try">
+                    Probar CINEBOT aquí
+                  </a>
+                )}
+                <Join label={r.cta} url={r.url} />
+              </div>
             </article>
           ))}
         </div>
@@ -172,7 +185,6 @@ function Footer() {
             <br />
             Asistente virtual: CINEBOT
           </p>
-          <p>by {original}</p>
         </div>
         {social.map((item) => (
           <a
@@ -199,11 +211,11 @@ function App() {
       <Header />
       <main>
         <Theater />
-        <About />
         <Rooms />
         <Bot />
         <Specials />
         <Ticket />
+        <About />
         <Team />
         <Faq />
       </main>

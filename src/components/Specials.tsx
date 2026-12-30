@@ -19,17 +19,20 @@ function Poll({ votes }: { votes: Record<string, number> }) {
             </li>
           ))}
         </ol>
-        <ol className="chart">
-          {rows.map(([name, n]) => (
-            <li key={name}>
-              {name}
-              <div className="vote">
-                <div style={{ width: (n * 100) / (total || 1) + "%" }} />
-              </div>
-              <strong>{n}</strong>
-            </li>
-          ))}
-        </ol>
+        <details className="ranking">
+          <summary>Ver clasificación completa</summary>
+          <ol className="chart">
+            {rows.map(([name, n]) => (
+              <li key={name}>
+                {name}
+                <div className="vote">
+                  <div style={{ width: (n * 100) / (total || 1) + "%" }} />
+                </div>
+                <strong>{n}</strong>
+              </li>
+            ))}
+          </ol>
+        </details>
       </div>
     </>
   );

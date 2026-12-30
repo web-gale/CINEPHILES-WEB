@@ -7,6 +7,9 @@ import {
   Volume2,
   VolumeX,
   LayoutGrid,
+  House,
+  Bot,
+  Share2,
   ChevronDown,
 } from "lucide-react";
 import { community } from "../config/community";
@@ -15,12 +18,15 @@ import { motionAllowed } from "../motion";
 
 const links = [
   ["inicio", "Inicio"],
-  ["nosotros", "Nosotros"],
+
   ["salas", "Salas"],
   ["cinebot", "CINEBOT"],
   ["especiales", "Especiales"],
+];
+const more = [
+  ["nosotros", "Nosotros"],
   ["equipo", "Equipo"],
-  ["faq", "FAQ"],
+  ["faq", "Preguntas frecuentes"],
 ];
 let audio: AudioContext | undefined;
 function clickSound() {
@@ -41,95 +47,160 @@ export function Header() {
   const [sound, setSound] = useState(false),
     [open, setOpen] = useState(false),
     [active, setActive] = useState("inicio");
+  const [expanded, expand] = useState(false);
+  const communityButton = useRef<HTMLButtonElement>(null);
+  const [past, showDock] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.key === "Escape" && expanded) {
+        expand(false);
+        communityButton.current?.focus();
+        return;
+      }
       if (e.key === "Escape" && open) {
         setOpen(false);
         toggle.current?.focus();
       }
     }
-    const spy = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(e.target.id);
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" },
-    );
-    document.querySelectorAll("main>section").forEach((el) => spy.observe(el));
     document.addEventListener("keydown", key);
-    return () => {
-      spy.disconnect();
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
+    return () => document.removeEventListener("keydown", key);
+  }, [open, expanded]);
   useEffect(() => {
-    const feedback = (e: MouseEvent) => {
-      if ((e.target as Element).closest("a,button,summary")) clickSound();
+    const sections = Array.from(document.querySelectorAll("main>section"));
+    let last = scrollY;
+    function track() {
+      const mark = innerHeight * 0.32;
+      setActive(
+        sections.filter((el) => el.getBoundingClientRect().top <= mark).at(-1)
+          ?.id || "inicio",
+      );
+      if (Math.abs(scrollY - last) > 6 || scrollY === last) {
+        showDock(
+          sections[0].getBoundingClientRect().bottom <= 100 &&
+            (scrollY <= last ||
+              sections.some(
+                (el) => Math.abs(el.getBoundingClientRect().top - 70) < 15,
+              )),
+        );
+        last = scrollY;
+      }
+    }
+    track();
+    window.addEventListener("scroll", track, { passive: true });
+    window.addEventListener("resize", track);
+    return () => {
+      window.removeEventListener("scroll", track);
+      window.removeEventListener("resize", track);
     };
-    if (sound) document.addEventListener("click", feedback, true);
-    return () => document.removeEventListener("click", feedback, true);
-  }, [sound]);
+  }, []);
+  function close() {
+    setOpen(false);
+    expand(false);
+  }
   return (
-    <header
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-      onClick={(e) => {
-        if ((e.target as Element).closest("a")) setOpen(false);
-      }}
-    >
-      <a href="#inicio" className="brand">
-        <img src={asset(community.communityLogo)} alt="" />
-        Cinephiles
-      </a>
-      <button
-        className="hamburger icon"
-        aria-controls="nav"
-        ref={toggle}
-        aria-label="Menú"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
+    <>
+      <header
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) close();
+        }}
+        onClick={(e) => {
+          if ((e.target as Element).closest("a")) close();
+        }}
       >
-        {open ? <X /> : <Menu />}
-      </button>
-      <nav id="nav" className={open ? "open" : ""}>
-        {links.map(([id, name]) => (
-          <a
-            key={id}
-            href={"#" + id}
-            aria-current={id === active ? "location" : undefined}
-          >
-            {name}
-          </a>
-        ))}
-      </nav>
-      <div className="tools">
-        {typeof AudioContext !== "undefined" && (
-          <button
-            className="icon audio"
-            aria-label="Efectos de sonido"
-            title={sound ? "Silenciar" : "Activar sonido"}
-            aria-pressed={sound}
-            onClick={() => {
-              if (!sound) {
-                audio ??= new AudioContext();
-                void audio.resume();
-                clickSound();
-              }
-              setSound(!sound);
-            }}
-          >
-            {sound ? <Volume2 /> : <VolumeX />}
-          </button>
-        )}
-        <a className="pass" href="#entrada" aria-label="Mi entrada">
-          <Ticket />
-          <span>Mi entrada</span>
+        <a href="#inicio" className="brand">
+          <img src={asset(community.communityLogo)} alt="" />
+          Cinephiles
         </a>
-      </div>
-    </header>
+        <button
+          className="hamburger icon"
+          aria-controls="nav"
+          ref={toggle}
+          aria-label="Menú"
+          aria-expanded={open}
+          onClick={() => (open ? close() : setOpen(true))}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav id="nav" className={open ? "open" : ""}>
+          {links.map(([id, name]) => (
+            <a
+              key={id}
+              href={"#" + id}
+              aria-current={id === active ? "location" : undefined}
+            >
+              {name}
+            </a>
+          ))}
+          <div className="community-menu">
+            <button
+              aria-expanded={expanded}
+              aria-controls="community-links"
+              ref={communityButton}
+              onClick={() => expand(!expanded)}
+            >
+              Comunidad <ChevronDown size={15} />
+            </button>
+            <div hidden={!expanded} id="community-links">
+              {more.map(([id, name]) => (
+                <a
+                  key={id}
+                  href={"#" + id}
+                  aria-current={active === id ? "location" : undefined}
+                >
+                  {name}
+                </a>
+              ))}
+            </div>
+          </div>
+        </nav>
+        <div className="tools">
+          {typeof AudioContext !== "undefined" && (
+            <button
+              className="icon audio"
+              aria-label="Efectos de sonido"
+              title={sound ? "Silenciar" : "Activar sonido"}
+              aria-pressed={sound}
+              onClick={() => {
+                if (!sound) {
+                  audio ??= new AudioContext();
+                  void audio.resume();
+                  clickSound();
+                }
+                setSound(!sound);
+              }}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}
+            </button>
+          )}
+          <a className="pass" href="#entrada" aria-label="Mi entrada">
+            <Ticket />
+            <span>Mi entrada</span>
+          </a>
+        </div>
+      </header>
+      {past && (
+        <nav className="dock" aria-label="Accesos rápidos">
+          {(
+            [
+              ["inicio", "Inicio", House],
+              ["salas", "Salas", LayoutGrid],
+              ["cinebot", "CINEBOT", Bot],
+              ["entrada", "Mi entrada", Ticket],
+            ] as const
+          ).map(([id, name, Icon]) => (
+            <a
+              key={id}
+              href={"#" + id}
+              aria-current={active === id ? "location" : undefined}
+            >
+              <Icon size={18} />
+              {name}
+            </a>
+          ))}
+        </nav>
+      )}
+    </>
   );
 }
 function showIntro() {
@@ -214,14 +285,35 @@ export function Theater() {
           <br /> las series, el anime y las grandes historias.
         </p>
         <div className="actions">
-          <Join gold />
+          <Join gold label="Unirme por WhatsApp" />
           <a className="btn explore" href="#salas">
             <LayoutGrid />
-            Explorar nuestros grupos
+            Ver las 4 salas
           </a>
         </div>
+        <div className="quick">
+          {community.instagramUrl && (
+            <a target="_blank" rel="noreferrer" href={community.instagramUrl}>
+              Instagram
+            </a>
+          )}
+          {community.tiktokUrl && (
+            <a target="_blank" rel="noreferrer" href={community.tiktokUrl}>
+              TikTok
+            </a>
+          )}
+          <button
+            onClick={() =>
+              document
+                .querySelector<HTMLButtonElement>(".share button")
+                ?.click()
+            }
+          >
+            <Share2 size={16} /> Compartir
+          </button>
+        </div>
       </div>
-      <a className="scroll" href="#nosotros">
+      <a className="scroll" href="#salas">
         Descubre más
         <ChevronDown />
       </a>
