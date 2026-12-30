@@ -9,11 +9,10 @@ import {
   LayoutGrid,
   House,
   Bot,
-  Share2,
   ChevronDown,
 } from "lucide-react";
 import { community } from "../config/community";
-import { Join } from "./Shared";
+import { Join, Share } from "./Shared";
 import { motionAllowed } from "../motion";
 
 const links = [
@@ -66,7 +65,12 @@ export function Header() {
   }, [open, expanded]);
   useEffect(() => {
     const sections = Array.from(document.querySelectorAll("main>section"));
-    let last = scrollY;
+    let last = scrollY,
+      timer = 0;
+    function hide() {
+      if (!document.querySelector(".dock:focus-within,.dock:hover"))
+        showDock(false);
+    }
     function track() {
       const mark = innerHeight * 0.32;
       setActive(
@@ -81,6 +85,8 @@ export function Header() {
                 (el) => Math.abs(el.getBoundingClientRect().top - 70) < 15,
               )),
         );
+        clearTimeout(timer);
+        timer = window.setTimeout(hide, 2400);
         last = scrollY;
       }
     }
@@ -88,6 +94,7 @@ export function Header() {
     window.addEventListener("scroll", track, { passive: true });
     window.addEventListener("resize", track);
     return () => {
+      clearTimeout(timer);
       window.removeEventListener("scroll", track);
       window.removeEventListener("resize", track);
     };
@@ -395,15 +402,7 @@ export function Theater() {
               TikTok
             </a>
           )}
-          <button
-            onClick={() =>
-              document
-                .querySelector<HTMLButtonElement>(".share button")
-                ?.click()
-            }
-          >
-            <Share2 size={16} /> Compartir
-          </button>
+          <Share compact />
         </div>
       </div>
       <a className="scroll" href="#salas">

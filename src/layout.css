@@ -311,3 +311,33 @@
     min-height: 600px;
   }
 }
+body:has(.chat:focus-within, .preview:focus-within) .dock {
+  display: none;
+}
+@media (max-width: 899px) {
+  .dock:has(a:focus-visible) {
+    display: flex;
+  }
+}
+header {
+  padding-left: max(3%, env(safe-area-inset-left));
+  padding-right: max(3%, env(safe-area-inset-right));
+}
+@media (min-width: 700px) and (max-width: 1059px) and (orientation: portrait) {
+  h1 {
+    font-size: 11vw;
+  }
+  .hero .lead {
+    font-size: 19px;
+  }
+  .hero .btn {
+    font-size: 16px;
+  }
+  .room h3 {
+    font-size: 30px;
+  }
+  .chat {
+    margin: auto;
+    width: min(100%, 620px);
+  }
+}

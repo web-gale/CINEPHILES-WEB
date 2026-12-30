@@ -237,7 +237,7 @@ dialog::backdrop {
   80%,
   100% {
     transform: scale(2.4);
-    filter: brightness(2);
+    opacity: 0.6;
   }
 }
 h1 {
@@ -305,5 +305,27 @@ section:not(.visible) :is(h1, .bot-link, .avatar),
 @media (prefers-reduced-motion: reduce) {
   .hero h1 {
     animation: none;
+  }
+}
+[inert] .track :is(.dust, .beam, .wings, .chairs, .aisle) {
+  visibility: hidden;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  h1:hover {
+    translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 3px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #salas:target .room {
+    animation: sharpen 0.48s both;
+  }
+  #salas:target .room:nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  #salas:target .room:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  #salas:target .room:nth-child(4) {
+    animation-delay: 0.24s;
   }
 }

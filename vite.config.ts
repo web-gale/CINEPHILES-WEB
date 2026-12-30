@@ -19,6 +19,11 @@ export default defineConfig(({ mode }) => {
     );
   const url = site?.href;
   return {
+    define: {
+      "import.meta.env.RELEASES": JSON.stringify(
+        Boolean(process.env.TMDB_READ_TOKEN),
+      ),
+    },
     base: site?.pathname ?? "/",
     plugins: [
       react(),
@@ -27,7 +32,7 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml(html) {
           return url
             ? html
-                .replace(
+                .replaceAll(
                   `content="${site?.pathname}portada.jpg"`,
                   `content="${url}portada.jpg"`,
                 )

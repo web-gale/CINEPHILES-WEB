@@ -49,9 +49,14 @@ export async function printTicket(data: Booking, url: string, reverse = false) {
     );
     ctx.globalAlpha = 1;
   }
-  ctx.fillStyle = "rgba(245,217,154,.085)";
-  for (let i = 0; i < 78000; i++)
-    ctx.fillRect(Math.random() * 1400, Math.random() * 600, 1, 1);
+  const grain = document.createElement("canvas");
+  grain.width = grain.height = 160;
+  const tile = grain.getContext("2d")!;
+  tile.fillStyle = "rgba(245,217,154,.085)";
+  for (let i = 0; i < 2350; i++)
+    tile.fillRect(Math.random() * 160, Math.random() * 160, 1, 1);
+  ctx.fillStyle = ctx.createPattern(grain, "repeat")!;
+  ctx.fillRect(0, 0, 1400, 600);
   const gold = ctx.createLinearGradient(0, 0, 1400, 300);
   ["#b99049", "#ffedb6", "#d4af67", "#fff0bb", "#bf914b"].forEach((v, i) =>
     gold.addColorStop(i * 0.25, v),

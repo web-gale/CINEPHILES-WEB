@@ -20,6 +20,7 @@ import "./style.css";
 import "./layout.css";
 import "./stage.css";
 import "./experiences.css";
+import "./billboard.css";
 function About() {
   const statistics = {
     ...c.statistics,
