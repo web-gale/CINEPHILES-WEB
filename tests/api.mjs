@@ -9,7 +9,8 @@ function response() {
       this.code = code;
       return this;
     },
-    end() {
+    end(body) {
+      this.body = body;
       return this.code;
     },
     json(body) {
@@ -55,6 +56,52 @@ test("Valida periodo, opción, identidad y credenciales antes de escribir", asyn
     ),
     403,
   );
+});
+test("El diagnóstico de TMDB en Preview distingue credenciales y disponibilidad sin revelar secretos", async (t) => {
+  const initial = {
+    TMDB_READ_TOKEN: process.env.TMDB_READ_TOKEN,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+  };
+  t.after(() => {
+    for (const key of ["TMDB_READ_TOKEN", "VERCEL_ENV"]) {
+      if (initial[key] === undefined) delete process.env[key];
+      else process.env[key] = initial[key];
+    }
+  });
+  process.env.VERCEL_ENV = "preview";
+  delete process.env.TMDB_READ_TOKEN;
+  const request = { method: "GET", query: { estado: "1" } };
+  const check = async () => {
+    const res = response();
+    await releases(request, res);
+    assert.doesNotMatch(JSON.stringify(res.body), /credencial-de-prueba/);
+    return res;
+  };
+  let status = 401;
+  let titles = [];
+  const calls = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.headers.Authorization, "Bearer credencial-de-prueba");
+    assert.ok(!url.includes("credencial-de-prueba"));
+    if (status !== 200) return new Response("credencial-de-prueba", { status });
+    return Response.json({
+      results: url.includes("discover/tv") ? titles : [],
+    });
+  });
+  assert.match((await check()).body, /Falta TMDB_READ_TOKEN/);
+  assert.equal(calls.mock.callCount(), 0);
+  process.env.TMDB_READ_TOKEN = "  Bearer credencial-de-prueba  ";
+  assert.match((await check()).body, /rechazó el acceso/);
+  status = 429;
+  assert.match((await check()).body, /demasiadas consultas/);
+  status = 200;
+  assert.match((await check()).body, /no devolvió estrenos/);
+  titles = [{ id: 7, name: "Serie de prueba", first_air_date: "2026-01-03" }];
+  assert.match((await check()).body, /TMDB conectado.*un título/);
+  const normal = response();
+  await releases({ method: "GET" }, normal);
+  assert.equal(normal.body[0].title, "Serie de prueba");
+  process.env.VERCEL_ENV = "production";
+  assert.deepEqual((await check()).body, normal.body);
 });
 test("Interpreta respuesta de Redis y rechaza repetición sin exponer IP", async (t) => {
   let writes = 0;

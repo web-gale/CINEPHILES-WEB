@@ -1,4 +1,11 @@
-// Solo el servidor recibe la credencial de TMDB.
+// Conserva solo el código HTTP. Los errores de TMDB no se reenvían al cliente.
+class TmdbError extends Error {
+  constructor(status) {
+    super("TMDB");
+    this.status = status;
+  }
+}
+
 export async function weekly(token, now = new Date()) {
   const today = now.toLocaleDateString("sv-SE", {
     timeZone: "America/Asuncion",
@@ -15,7 +22,7 @@ export async function weekly(token, now = new Date()) {
         new URLSearchParams({ language: "es-MX", ...params }),
       { headers: { Authorization: "Bearer " + token }, signal },
     );
-    if (!r.ok) throw Error("TMDB");
+    if (!r.ok) throw new TmdbError(r.status);
     return r.json();
   }
   async function discover(type, py = false) {
@@ -43,7 +50,8 @@ export async function weekly(token, now = new Date()) {
   const list = await Promise.all(
     [...movies, ...tv].map(async (m) => {
       const d = await query(m.type + "/" + m.id, {
-        append_to_response: "videos,release_dates",
+        append_to_response:
+          m.type === "movie" ? "videos,release_dates" : "videos",
         include_video_language: "es,en",
       }).catch(() => ({}));
       const dates = d.release_dates?.results
@@ -85,16 +93,59 @@ export async function weekly(token, now = new Date()) {
 }
 export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).end();
-  const token = process.env.TMDB_READ_TOKEN;
-  if (!token) return res.status(200).json([]);
+  const check =
+    process.env.VERCEL_ENV === "preview" && req.query?.estado === "1";
+  const token = process.env.TMDB_READ_TOKEN?.trim().replace(/^Bearer\s+/i, "");
+  if (check) {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  }
+  if (!token) {
+    if (check)
+      return res
+        .status(200)
+        .end(
+          "Falta TMDB_READ_TOKEN en este despliegue. Guardá la variable en Preview y volvé a desplegar la rama.",
+        );
+    return res.status(200).json([]);
+  }
   try {
     const items = await weekly(token);
+    if (check) {
+      return res
+        .status(200)
+        .end(
+          items.length
+            ? `TMDB conectado. La cartelera de esta semana tiene ${items.length === 1 ? "un título" : items.length + " títulos"}.`
+            : "TMDB conectado. La consulta de esta semana no devolvió estrenos.",
+        );
+    }
     res.setHeader(
       "Cache-Control",
       "public, max-age=300, s-maxage=21600, stale-while-revalidate=3600",
     );
     return res.status(200).json(items);
-  } catch {
+  } catch (error) {
+    if (check) {
+      const status = error instanceof TmdbError ? error.status : null;
+      if (status === 401 || status === 403)
+        return res
+          .status(502)
+          .end(
+            "TMDB rechazó el acceso. Revisá el API Read Access Token en Vercel y volvé a desplegar la rama.",
+          );
+      if (status === 429)
+        return res
+          .status(503)
+          .end(
+            "TMDB recibió demasiadas consultas. Volvé a intentarlo en unos minutos.",
+          );
+      return res
+        .status(503)
+        .end(
+          "No se pudo consultar TMDB en este momento. Volvé a intentarlo en unos minutos.",
+        );
+    }
     return res.status(503).json([]);
   }
 }
