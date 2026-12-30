@@ -1,5 +1,17 @@
 import { asset } from "../asset";
-export const catalog = [
+export type Recommendation = {
+  title: string;
+  type: string;
+  genres: string[];
+  year: string;
+  summary: string;
+  poster: string;
+  tmdb?: string;
+  rating?: string | null;
+  runtime?: number | null;
+  trailer?: string | null;
+};
+export const catalog: Recommendation[] = [
   [
     "Cinema Paradiso",
     "Películas",
@@ -87,7 +99,7 @@ export const catalog = [
 ].map(([title, type, genre, year, summary], i) => ({
   title,
   type,
-  genre,
+  genres: [genre],
   year,
   summary,
   poster: asset("/posters/" + i + ".webp"),

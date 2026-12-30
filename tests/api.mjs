@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { poll } from "../api/polls.mjs";
 import releases, { weekly } from "../api/releases.mjs";
+import picks, { recommendations } from "../api/recommendations.mjs";
 function response() {
   return {
     setHeader() {},
@@ -156,4 +157,110 @@ test("TMDB solicita siete días, prioriza Paraguay y filtra tráilers", async (t
   assert.equal(item.trailer, null);
   assert.equal(item.region, "Paraguay");
   assert.equal(await releases(req, response()), 405);
+});
+
+const film = {
+  id: 1,
+  title: "Una película",
+  overview: "Una historia",
+  poster_path: "/foto.jpg",
+  genre_ids: [18, 12],
+  vote_count: 100,
+  vote_average: 7.92,
+  release_date: "2019-05-01",
+};
+
+test("La película cambia a medianoche de Asunción y prefiere el tráiler oficial en español", async (t) => {
+  const video = { official: true, site: "YouTube", type: "Trailer" };
+  const calls = t.mock.method(globalThis, "fetch", async (url) => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.includes("/discover/")) return Response.json({ results: [] });
+    const id = Number(pathname.split("/").pop());
+    return Response.json({
+      ...film,
+      id,
+      genre_ids: undefined,
+      genres: [{ id: 18 }],
+      runtime: 120,
+      overview:
+        searchParams.get("language") === "es-ES" ? "Sinopsis en español" : "",
+      videos: {
+        results: [
+          { ...video, key: "abcdefghijk", iso_639_1: "en" },
+          { ...video, key: "12345678901", iso_639_1: "es" },
+        ],
+      },
+    });
+  });
+  const get = (instant) => recommendations("solo-prueba", new Date(instant));
+  const a = await get("2026-05-04T03:00:00Z");
+  const b = await get("2026-05-05T02:59:59Z");
+  const c = await get("2026-05-05T03:00:00Z");
+  assert.equal(b.day, "2026-05-04");
+  assert.equal(c.day, "2026-05-05");
+  assert.deepEqual(a.daily, b.daily);
+  assert.notEqual(b.daily.tmdb, c.daily.tmdb);
+  assert.equal(c.daily.summary, "Sinopsis en español");
+  assert.equal(c.daily.runtime, 120);
+  assert.equal(c.daily.rating, "7.9");
+  assert.deepEqual(c.daily.genres, ["Drama"]);
+  assert.equal(c.daily.trailer, "https://www.youtube.com/watch?v=12345678901");
+  assert.doesNotMatch(JSON.stringify(c), /solo-prueba/);
+  for (const call of calls.mock.calls) {
+    const [url, opts] = call.arguments;
+    assert.ok(!url.includes("solo-prueba"));
+    assert.equal(opts.headers.Authorization, "Bearer solo-prueba");
+  }
+});
+
+test("La ruleta agrupa cuatro formatos, deduplica y conserva las categorías disponibles", async (t) => {
+  let failing = false;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const { pathname, searchParams } = new URL(url);
+    const tv = pathname.endsWith("/tv");
+    if (failing && !tv) return new Response("error", { status: 503 });
+    if (!pathname.includes("/discover/")) return Response.json(film);
+    const lang = searchParams.get("with_original_language") || "en";
+    const genres = lang === "ja" ? [16] : film.genre_ids;
+    const item = {
+      ...film,
+      id: lang === "ja" ? 2 : lang === "ko" ? 3 : 1,
+      original_language: lang,
+      genre_ids: genres,
+      ...(tv
+        ? {
+            origin_country: [lang === "ko" ? "KR" : "JP"],
+            name: "Serie",
+            title: undefined,
+            first_air_date: film.release_date,
+            release_date: undefined,
+          }
+        : {}),
+    };
+    return Response.json({
+      results: [
+        item,
+        item,
+        { ...item, id: 90, adult: true },
+        { ...item, id: 91, poster_path: null },
+        { ...item, id: 92, release_date: "2099-01-01" },
+        { ...item, id: 93, overview: "" },
+      ],
+    });
+  });
+  const all = await recommendations("test", new Date(now));
+  assert.deepEqual(
+    all.roulette.map((v) => v.type),
+    ["Películas", "Series", "Anime", "K-dramas", "Anime"],
+  );
+  assert.deepEqual(all.roulette[0].genres, ["Drama", "Aventura"]);
+  assert.equal(all.roulette[1].tmdb, "https://www.themoviedb.org/tv/1");
+  failing = true;
+  const partial = await recommendations("test", new Date(now));
+  assert.equal(partial.daily, null);
+  assert.deepEqual(
+    partial.roulette.map((v) => v.type),
+    ["Series", "Anime", "K-dramas"],
+  );
+  assert.equal(await picks(req, response()), 405);
 });

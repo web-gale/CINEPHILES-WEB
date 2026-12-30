@@ -1,8 +1,13 @@
 import { asset } from "../asset";
 import { useState, useEffect, useRef } from "react";
-import { Dices, Play } from "lucide-react";
-import { catalog, filmOfDay } from "../data/catalog";
-import { motionAllowed } from "../motion";
+import { Play } from "lucide-react";
+import {
+  catalog,
+  dayKey,
+  filmOfDay,
+  type Recommendation,
+} from "../data/catalog";
+import { Daily, Roulette } from "./Recommendations";
 type Release = {
   title: string;
   type: string;
@@ -14,233 +19,155 @@ type Release = {
   trailer?: string;
   region: string;
 };
-function Releases() {
-  const [list, update] = useState<Release[]>([]);
+function Releases({ list }: { list: Release[] }) {
+  return (
+    <div className="premieres">
+      <h3>Estrenos de la semana</h3>
+      <div className="rail" tabIndex={0} aria-label="Estrenos" role="region">
+        {list.map((v, i) => (
+          <article key={i}>
+            {v.poster && <img loading="lazy" src={v.poster} alt="" />}
+            <small>
+              {v.type} · {v.region}
+            </small>
+            <h4>{v.title}</h4>
+            {v.date && (
+              <time dateTime={v.date}>
+                {v.date.split("-").reverse().join("/")}
+              </time>
+            )}
+            {v.rating && <span> · ★ {v.rating}/10</span>}
+            <p>{v.genre}</p>
+            {v.summary && (
+              <details>
+                <summary>Sinopsis</summary>
+                <p>{v.summary}</p>
+              </details>
+            )}
+            {v.trailer && (
+              <a
+                className="btn"
+                href={v.trailer}
+                rel="noreferrer"
+                target="_blank"
+              >
+                <Play /> Tráiler oficial
+              </a>
+            )}
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+type Selection = {
+  day: string;
+  daily: Recommendation | null;
+  roulette: Recommendation[];
+};
+
+function useBillboard() {
   const host = useRef<HTMLDivElement>(null);
+  const [releases, show] = useState<Release[]>([]);
+  const [selection, select] = useState<Selection | null>(null);
+  const [pending, wait] = useState(Boolean(import.meta.env.RELEASES));
+  const [day, setDay] = useState(() => dayKey());
   useEffect(() => {
-    if (!import.meta.env.RELEASES) return;
-    const c = new AbortController();
-    const obs = new IntersectionObserver(
+    let active = false;
+    let requested = "";
+    let controller: AbortController | undefined;
+    let timeout: number;
+    function refresh() {
+      if (document.hidden) return;
+      const current = dayKey();
+      setDay(current);
+      if (!active || current === requested || !import.meta.env.RELEASES) return;
+      requested = current;
+      controller?.abort();
+      clearTimeout(timeout);
+      controller = new AbortController();
+      const { signal } = controller;
+      timeout = window.setTimeout(() => controller?.abort(), 12000);
+      wait(true);
+      select(null);
+      show([]);
+      async function load<T>(path: string): Promise<T | null> {
+        try {
+          const response = await fetch(path, { signal });
+          if (response.ok) return await response.json();
+        } catch {
+          /* Si la conexión falla, se conserva el catálogo local. */
+        }
+        return null;
+      }
+      const picks = load<Selection>("/api/recommendations").then((data) => {
+        if (current !== requested) return;
+        if (data && Array.isArray(data.roulette)) select(data);
+        wait(false);
+      });
+      const weekly = load<Release[]>("/api/releases").then((data) => {
+        if (current === requested && Array.isArray(data)) show(data);
+      });
+      void Promise.all([picks, weekly]).then(() => {
+        if (current === requested) clearTimeout(timeout);
+      });
+    }
+    const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
-        obs.disconnect();
-        fetch("/api/releases", { signal: c.signal })
-          .then((r) => r.json())
-          .then((rows) => {
-            if (Array.isArray(rows)) update(rows);
-          })
-          .catch(() => {});
+        observer.disconnect();
+        active = true;
+        refresh();
       },
-      { rootMargin: "600px" },
+      { rootMargin: "900px" },
     );
-    obs.observe(host.current!);
-    return () => {
-      c.abort();
-      obs.disconnect();
-    };
-  }, []);
-  return (
-    <div ref={host}>
-      {list.length > 0 && (
-        <div className="premieres">
-          <h3>Estrenos de la semana</h3>
-          <div
-            className="rail"
-            tabIndex={0}
-            aria-label="Estrenos"
-            role="region"
-          >
-            {list.map((v, i) => (
-              <article key={i}>
-                {v.poster && <img loading="lazy" src={v.poster} alt="" />}
-                <small>
-                  {v.type} · {v.region}
-                </small>
-                <h4>{v.title}</h4>
-                {v.date && (
-                  <time dateTime={v.date}>
-                    {v.date.split("-").reverse().join("/")}
-                  </time>
-                )}
-                {v.rating && <span> · ★ {v.rating}/10</span>}
-                <p>{v.genre}</p>
-                {v.summary && (
-                  <details>
-                    <summary>Sinopsis</summary>
-                    <p>{v.summary}</p>
-                  </details>
-                )}
-                {v.trailer && (
-                  <a
-                    className="btn"
-                    href={v.trailer}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    <Play /> Tráiler oficial
-                  </a>
-                )}
-              </article>
-            ))}
-          </div>
-          <small>
-            <a
-              href="https://www.themoviedb.org/"
-              rel="noreferrer"
-              target="_blank"
-            >
-              <img
-                loading="lazy"
-                width="50"
-                alt="TMDB"
-                src={asset("/tmdb.svg")}
-              />
-            </a>{" "}
-            This product uses the TMDB API but is not endorsed or certified by
-            TMDB.
-          </small>
-        </div>
-      )}
-    </div>
-  );
-}
-function Roulette() {
-  const [type, setType] = useState(""),
-    [genre, setGenre] = useState("");
-  const [pick, setPick] = useState<(typeof catalog)[number]>();
-  const [running, spin] = useState(false);
-  const strip = useRef<HTMLDivElement>(null);
-  const types = Array.from(new Set(catalog.map((v) => v.type)));
-  const filtered = catalog.filter((v) => !type || v.type === type);
-  const genres = Array.from(new Set(filtered.map((v) => v.genre)));
-  const matches = filtered.filter((v) => !genre || v.genre === genre);
-  const posters = pick ? [...catalog.filter((v) => v !== pick), pick] : catalog;
-  function start() {
-    const pool =
-      matches.length > 1 ? matches.filter((v) => v !== pick) : matches;
-    setPick(pool[Math.floor(Math.random() * pool.length)]);
-    spin(true);
-  }
-  useEffect(() => {
-    if (!running) return;
-    const row = strip.current!;
-    if (!motionAllowed() || !row.animate) {
-      spin(false);
-      return;
-    }
-    const animation = row.animate(
-      [
-        { transform: "translateX(0)" },
-        { transform: "translateX(calc(-100% + var(--poster)))" },
-      ],
-      { duration: 1900, easing: "cubic-bezier(.15,.55,.18,1)" },
-    );
-    animation.onfinish = () => spin(false);
-    return () => animation.cancel();
-  }, [running]);
-  return (
-    <div className="roulette">
-      <div className="filter">
-        <span className="eyebrow">Ruleta cinematográfica</span>
-        <h3>¿Qué vemos hoy?</h3>
-        <div className="pair">
-          <label>
-            Formato
-            <select
-              disabled={running}
-              value={type}
-              onChange={(e) => {
-                setType(e.target.value);
-                setGenre("");
-                setPick(undefined);
-              }}
-            >
-              <option value="">Todos</option>
-              {types.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Género
-            <select
-              disabled={running}
-              value={genre}
-              onChange={(e) => {
-                setGenre(e.target.value);
-                setPick(undefined);
-              }}
-            >
-              <option value="">Todos</option>
-              {genres.map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <button className="btn gold" disabled={running} onClick={start}>
-          <Dices />
-          {running ? "Girando…" : pick ? "Volver a girar" : "Girar ruleta"}
-        </button>
-      </div>
-      <div className="slot" aria-hidden>
-        <div className={pick ? "strip chosen" : "strip"} ref={strip}>
-          {posters.map((v) => (
-            <img loading="lazy" key={v.title} src={v.poster} alt="" />
-          ))}
-        </div>
-      </div>
-      <div className="verdict" role="status">
-        {pick && !running && (
-          <div key={pick.title}>
-            <h4>{pick.title}</h4>
-            <small>
-              {pick.year} · {pick.type} · {pick.genre}
-            </small>
-            <details>
-              <summary>Ver sinopsis</summary>
-              <p>{pick.summary}</p>
-            </details>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-export function Billboard() {
-  const [movie, change] = useState(() => filmOfDay());
-  useEffect(() => {
-    function refresh() {
-      if (!document.hidden) change(filmOfDay());
-    }
-    const t = setInterval(refresh, 60000);
+    observer.observe(host.current!);
+    const clock = setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
-      clearInterval(t);
+      requested = "";
+      observer.disconnect();
+      clearInterval(clock);
+      clearTimeout(timeout);
+      controller?.abort();
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
+  return { host, day, releases, selection, pending };
+}
+
+export function Billboard() {
+  const { host, day, releases, selection, pending } = useBillboard();
+  const remote = selection?.roulette ?? [];
+  const available = new Set(remote.map((v) => v.type));
+  const choices = [...remote, ...catalog.filter((v) => !available.has(v.type))];
   return (
-    <>
-      <div className="daily">
-        <img
-          loading="lazy"
-          src={movie.poster}
-          alt=""
-          width={307}
-          height={411}
-        />
-        <div>
-          <span className="eyebrow">Película del día</span>
-          <h3>{movie.title}</h3>
-          <strong>
-            {movie.year} · {movie.genre}
-          </strong>
-          <p>{movie.summary}</p>
-        </div>
-      </div>
-      <Releases />
-      <Roulette />
-    </>
+    <div ref={host}>
+      <Daily
+        key={"daily-" + day}
+        movie={selection?.daily ?? filmOfDay()}
+        pending={pending}
+      />
+      {releases.length > 0 && <Releases list={releases} />}
+      <Roulette key={day} choices={choices} pending={pending} />
+      {(releases.length > 0 || remote.length > 0 || selection?.daily) && (
+        <small className="tmdb-credit">
+          <a
+            href="https://www.themoviedb.org/"
+            rel="noreferrer"
+            target="_blank"
+          >
+            <img
+              loading="lazy"
+              width="50"
+              alt="TMDB"
+              src={asset("/tmdb.svg")}
+            />
+          </a>{" "}
+          This product uses the TMDB API but is not endorsed or certified by
+          TMDB.
+        </small>
+      )}
+    </div>
   );
 }

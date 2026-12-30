@@ -21,7 +21,7 @@ La portada conserva la sala roja y dorada, el emblema y «Tu butaca está lista�
 | Especiales | [1366](especiales-1366.jpg) | [820](especiales-820.jpg) | [390](especiales-390.jpg) |
 | Entrada | [1366](entrada-1366.jpg) | [820](entrada-820.jpg) | [390](entrada-390.jpg) |
 
-Las capturas se tomaron en Chromium local. Para ver cada sección completa, el script amplía la altura tras capturar la portada. La comparación inicial usa las capturas guardadas de la misma revisión que GitHub identifica como publicada. La red del entorno rechazó el dominio de producción y el de Preview con HTTP 403. Chrome compartido tampoco pudo iniciar la navegación. No se pudo verificar visualmente el sitio remoto. Vercel puede pedir acceso al equipo si está habilitada la protección de previews.
+Las capturas se tomaron en Chromium local antes de la conexión de Especiales a TMDB. Para ver cada sección completa, el script amplía la altura tras capturar la portada. La comparación inicial usa las capturas guardadas de la misma revisión que GitHub identifica como publicada. La red del entorno rechazó el dominio de producción y el de Preview con HTTP 403. Chrome compartido tampoco pudo iniciar la navegación. No se pudo verificar visualmente el sitio remoto. Vercel puede pedir acceso al equipo si está habilitada la protección de previews.
 
 ## Estado de las 39 propuestas
 
@@ -44,9 +44,9 @@ Las capturas se tomaron en Chromium local. Para ver cada sección completa, el s
 | 13 | Accesos de CINEBOT | Implementada. La demo y la invitación a WhatsApp tienen enlaces separados. |
 | 14 | Barra inferior | Implementada. Cuatro accesos, áreas seguras y ocultamiento al desplazarse o interactuar con formularios. |
 | 15 | Compartir | Implementada. QR descargable, copiar y compartir la invitación o la página. El QR de comunidad se decodificó localmente. |
-| 16 | Estrenos | Integración preparada. Falta habilitar TMDB y comprobar consultas reales. Caché, datos en español, prioridad a Paraguay, atribución y tráiler oficial cuando existe. |
-| 17 | Película diaria | Implementada. Rotación por fecha de Asunción entre seis largometrajes. |
-| 18 | Ruleta | Implementada. Doce obras con ilustraciones propias, cuatro formatos, filtro de género, sinopsis y nueva tirada. |
+| 16 | Estrenos | TMDB habilitado en Preview con consultas reales. Caché, datos en español, prioridad a Paraguay, atribución y tráiler oficial cuando existe. |
+| 17 | Película diaria | Ficha de TMDB con rotación entre 60 películas por fecha de Asunción y seis largometrajes de respaldo. |
+| 18 | Ruleta | Hasta 100 títulos de TMDB, filtros por formato y género, sinopsis y enlace a la ficha. Doce obras locales cubren las categorías sin resultados. |
 | 19 | Encuestas | Historial conservado. Servidor y controles preparados. Falta Redis y una votación confirmada. La limitación por IP puede afectar a quienes comparten red. |
 | 20 | Agenda | Implementada. Fechas de Asunción, cuenta regresiva, estado y descarga ICS. Probada con datos temporales. Sin fechas nuevas inventadas. |
 | 24 | Entrada 3D | Implementada. Dos caras con nombre, sala, butaca, género, edición, emblema, fecha, frase y QR. Se descarga o comparte la cara visible. |
@@ -77,7 +77,7 @@ Quedaron fuera los puntos 21, 22, 23, 28, 31, 42 y 45, conforme al alcance solic
 - Celulares de 320 × 640, 360 × 800, 375 × 812, 390 × 844, 412 × 915 y 430 × 932. Tablets de 768 × 1024, 820 × 1180, 1024 × 768 y 1024 × 1366. Escritorio de 1280 × 720, 1366 × 768, 1440 × 900, 1920 × 1080 y 2560 × 1440.
 - Se comprobó la navegación en los 15 tamaños y una rotación táctil a 844 × 390. Se revisaron capturas, se ajustó la barra inferior para evitar superposiciones prolongadas y se repitieron las pruebas. Se verificaron la intro, movimiento reducido, teclado, reglas, enlaces configurados, comandos, trivia, ruleta, selección, guardado, descarga y decodificación con jsQR de ambas caras y del QR independiente.
 - Axe se ejecutó a 390 y 1366 px con reglas A y AA aplicables hasta WCAG 2.2, sin infracciones detectadas en esas vistas. No sustituye una auditoría completa con tecnologías de asistencia.
-- Se verificaron el control y la preferencia de sonido, sin escucha física de los altavoces. Web Share se simuló. No se enviaron mensajes, no se aceptaron invitaciones y no se comprobó su vigencia dentro de WhatsApp. Los ensayos de calendario, TMDB y Redis utilizaron datos controlados, sin operaciones externas. La red denegó la descarga de Firefox y WebKit. Quedan pendientes equipos físicos y navegadores internos de WhatsApp, Instagram y TikTok.
+- Se verificaron el control y la preferencia de sonido, sin escucha física de los altavoces. Web Share se simuló. No se enviaron mensajes, no se aceptaron invitaciones y no se comprobó su vigencia dentro de WhatsApp. Los ensayos locales de calendario, TMDB y Redis utilizaron datos controlados. La comprobación de TMDB con datos reales se realiza por separado en Vercel. La red denegó la descarga de Firefox y WebKit. Quedan pendientes equipos físicos y navegadores internos de WhatsApp, Instagram y TikTok.
 
 ### Rendimiento de laboratorio
 

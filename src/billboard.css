@@ -39,9 +39,11 @@
   background: radial-gradient(ellipse at top, #f8cf7c20, transparent 65%);
   clip-path: polygon(49% 0, 51% 0, 100% 95%, 0 95%);
 }
-.daily img {
+.daily img,
+.daily .poster-placeholder {
   width: 100%;
-  height: auto;
+  aspect-ratio: 2/3;
+  object-fit: cover;
   box-shadow: 0 10px 35px #000a;
   rotate: -3deg;
   border: 1px solid #edc08473;
@@ -54,11 +56,79 @@
   line-height: 1.12;
   margin: 8px 0 20px;
 }
-.daily strong {
+.daily > div,
+.verdict,
+.rail article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.poster-placeholder,
+.missing-poster {
+  background: linear-gradient(140deg, #492221, #1b1112 70%);
+}
+.daily .missing-poster,
+.strip .missing-poster {
+  object-fit: contain;
+  padding: 15%;
+}
+.strip .missing-poster {
+  padding: calc(var(--poster) * 0.15);
+}
+.daily .film-facts {
   color: var(--light);
 }
-.daily p {
-  font-size: clamp(16px, 1.4vw, 22px);
+.daily .film-facts,
+.score,
+.movie-links,
+.film-link,
+.verdict .film-facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.film-facts {
+  font-size: clamp(14px, 1.15vw, 18px);
+  line-height: 1.6;
+  font-weight: 650;
+}
+.score {
+  color: var(--light);
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.movie-links {
+  gap: 8px 24px;
+}
+.movie-links .btn {
+  min-height: 46px;
+  padding: 10px 19px;
+  font-size: 15px;
+}
+.film-link,
+.more-film {
+  color: var(--light);
+  font-weight: 700;
+}
+.film-link {
+  width: fit-content;
+  min-height: 44px;
+  gap: 4px;
+  font-size: 15px;
+}
+.film-link:hover,
+.more-film {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.more-film {
+  min-height: 28px;
+  font-size: 0.95em;
+}
+.wrap .daily p {
+  font-size: clamp(16px, 1.3vw, 20px);
+  color: var(--ivory);
+  line-height: 1.6;
   text-shadow: 0 1px 3px black;
   max-width: 45ch;
 }
@@ -85,14 +155,15 @@
   width: max-content;
   gap: 12px;
   margin-left: calc(50% - var(--poster) / 2);
-  transform: translateX(calc(-2 * var(--poster) - 24px));
+  transform: translateX(calc(-100% + 2 * var(--poster) + 12px));
 }
-.strip.chosen {
-  transform: translateX(calc(-100% + var(--poster)));
+.strip.single {
+  transform: none;
 }
-.strip img {
+.strip img,
+.strip .poster-placeholder {
   width: var(--poster);
-  aspect-ratio: 307/411;
+  aspect-ratio: 2/3;
   object-fit: cover;
   border-radius: 5px;
 }
@@ -108,6 +179,31 @@
 }
 .verdict {
   text-align: center;
+}
+.verdict .film-facts {
+  justify-content: center;
+  font-size: 14px;
+  margin: 4px 0 12px;
+}
+.verdict .film-link {
+  margin: auto;
+}
+.wrap .verdict small {
+  margin-top: 4px;
+}
+.wrap .verdict p {
+  font-size: 16px;
+  text-align: left;
+}
+.wrap small.tmdb-credit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 32px 0;
+  max-width: 620px;
+}
+.tmdb-credit a {
+  flex-shrink: 0;
 }
 .verdict > div {
   animation: pop 0.3s;
@@ -204,7 +300,8 @@
     gap: 22px;
     padding: 32px 5%;
   }
-  .daily img {
+  .daily img,
+  .daily .poster-placeholder {
     width: 54%;
     margin: auto;
   }
@@ -227,7 +324,11 @@
   .roulette .pair {
     text-align: left;
   }
-  .daily p {
+  .daily .film-facts,
+  .movie-links {
+    justify-content: center;
+  }
+  .wrap .daily p {
     margin-inline: auto;
   }
 }
