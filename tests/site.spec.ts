@@ -30,14 +30,14 @@ test.afterEach(({ page }) => {
 });
 for (const [width, height] of [
   [320, 640],
-  [360, 780],
+  [360,800],[375,812],[430,932],[820,1180],[1024,768],[1024,1366],[1280,720],[1440,900],[2560,1440],
   [390, 844],
   [412, 915],
   [768, 1024],
   [1366, 768],
   [1920, 1080],
 ]) {
-  test.describe(width + "px", () => {
+  test.describe(width + "px × "+height, () => {
     test.use({ viewport: { width, height } });
     test("portada y navegación", async ({ page }) => {
       await expect(page.locator(".intro")).toHaveCount(0);
@@ -67,8 +67,9 @@ for (const [width, height] of [
       await page.locator(".explore").click();
       await expect(page.locator("#salas h2")).toBeInViewport();
 
-      for (const link of await page.locator("nav a").all()) {
+      for (const link of await page.locator("#nav a").all()) {
         if (width < 1060) await page.locator(".hamburger").click();
+        if(!(await link.isVisible()))await page.locator(".community-menu button").click()
         await link.click();
         await expect(
           page.locator((await link.getAttribute("href")) as string),
@@ -90,7 +91,7 @@ for (const [width, height] of [
       expect(overflow).toEqual([]);
       if (width === 390 || width === 1366) {
         const result = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa","wcag22aa"])
           .analyze();
         expect(
           result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
@@ -104,9 +105,9 @@ test("chat, encuesta, acordeones, sonido y sorpresa", async ({ page }) => {
   await expect(page.locator(".audio")).toHaveAttribute("aria-pressed", "true");
   await page.locator(".audio").click();
   await page.locator(".crest button").click({ clickCount: 5 });
-  await expect(page.locator(".secret")).toBeVisible();
+  await expect(page.locator(".secret")).toBeVisible();await page.keyboard.press("Escape");
   await page.locator(".scroll").click();
-  await expect(page.locator("#nosotros h2")).toBeInViewport();
+  await expect(page.locator("#salas h2")).toBeInViewport();
   await page.locator(".bot-link").click();
   for (const [cmd, response] of [
     [".menu", "Elige"],
@@ -164,7 +165,7 @@ test("entrada, descarga y compartir", async ({ page }) => {
   expect([data.width, data.height]).toEqual([2100, 900]);
   if (c.communityUrl) expect(readCode(data)?.data).toBe(c.communityUrl);
   else expect(readCode(data)).toBeNull();
-  await page.getByRole("button", { name: "Compartir", exact: true }).click();
+  await page.locator("#entrada").getByRole("button", { name: "Compartir", exact: true }).click();
   await expect(page).toHaveTitle(file.suggestedFilename());
   const first = await page.locator(".printed").getAttribute("alt");
   await page.getByText("Cambiar butaca").click();
@@ -186,7 +187,7 @@ test.describe("movimiento", () => {
       });
     });
     await page.reload();
-    await page.getByText("Omitir intro").click();
+    await expect(page.locator(".intro button")).toHaveCount(0);await expect(page.locator("[inert]")).toHaveCount(1);await page.keyboard.press("Tab");await expect(page.locator(".intro")).toBeVisible()
     await expect(page.locator(".intro")).toHaveCount(0);
     await page.reload();
     await expect(page.locator("h1")).toBeVisible();
@@ -244,9 +245,9 @@ test.describe("celular", () => {
     await page.locator(".hamburger").tap();
     await page.keyboard.press("Escape");
     await expect(page.locator(".hamburger")).toBeFocused();
-    await expect(page.locator("nav")).toBeHidden();
+    await expect(page.locator("#nav")).toBeHidden();
     await page.locator(".scroll").tap();
-    await expect(page.locator("#nosotros h2")).toBeInViewport();
+    await expect(page.locator("#salas h2")).toBeInViewport();
     await page.locator(".bot-link").tap();
     await expect(page.locator(".chat")).toBeInViewport();
     const resources = await page.evaluate(() =>
@@ -303,3 +304,27 @@ test("identidad, fecha de fundación, cuentas y normas por sala", async ({
     ).toHaveAttribute("href", url);
   }
 });
+test('edición secreta, mapa, reverso y colección',async({page})=>{
+ const goat=page.locator('.crest button')
+ for(let i=0;i<5;i++)await goat.press('Enter')
+ await page.getByText('Crear mi entrada').click()
+ await page.getByLabel('Nombre o apodo').fill('Alvaro')
+ await page.getByLabel('Edición').selectOption({label:"Cabra secreta"})
+ await page.locator('.map').click()
+ await page.getByLabel('Butaca D-05').click()
+ await page.getByText("Confirmar D-05").click()
+ await page.getByText('Generar entrada').click()
+ await expect(page.locator('.printed')).toHaveAttribute('alt',/D-05/)
+ await page.getByText("Ver reverso").click()
+ const download=page.waitForEvent('download')
+ await page.getByText("Descargar PNG").click()
+ const png=PNG.sync.read(readFileSync(await(await download).path()))
+ expect(readCode(png)?.data).toBe(c.communityUrl)
+ await page.getByText('Guardar en colección').click()
+ await page.reload()
+ await page.locator('.collection summary').click()
+ await page.getByText(/Alvaro · Cabra/).click()
+ await expect(page.locator('.printed')).toHaveAttribute('alt',/D-05/)
+ await page.getByText("Eliminar",{exact:true}).click()
+ await expect(page.locator('.collection')).toHaveCount(0)
+})

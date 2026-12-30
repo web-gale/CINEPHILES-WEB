@@ -242,6 +242,24 @@ export function Intro() {
   );
 }
 export function Theater() {
+  const [sleep, rest] = useState(false);
+  useEffect(() => {
+    let t: number;
+    const wake = () => {
+      clearTimeout(t);
+      rest(false);
+      t = window.setTimeout(() => rest(true), 35000);
+    };
+    wake();
+    const signals = ["pointermove", "pointerdown", "keydown", "scroll"];
+    signals.forEach((name) =>
+      window.addEventListener(name, wake, { passive: true }),
+    );
+    return () => {
+      clearTimeout(t);
+      signals.forEach((name) => window.removeEventListener(name, wake));
+    };
+  }, []);
   const [taps, setTaps] = useState(0);
   const modal = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLElement>(null);
@@ -393,7 +411,7 @@ export function Theater() {
         <ChevronDown />
       </a>
       <a
-        className="bot-link"
+        className={sleep ? "bot-link sleeping" : "bot-link"}
         aria-label="Ir a la demo de CINEBOT"
         href="#cinebot"
       >

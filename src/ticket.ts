@@ -5,8 +5,11 @@ export type Booking = {
   genre: string;
   seat: string;
   color: string;
+  room: string;
+  edition: string;
+  date: string;
 };
-export async function printTicket(data: Booking, url: string) {
+export async function printTicket(data: Booking, url: string, reverse = false) {
   const canvas = document.createElement("canvas");
   canvas.width = 2100;
   canvas.height = 900;
@@ -18,6 +21,34 @@ export async function printTicket(data: Booking, url: string) {
   paper.addColorStop(1, data.color);
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, 1400, 600);
+  const art: Record<string, string> = {
+    "Golden Edition": "images/entrada",
+    "Ciencia ficción": "posters/4",
+    Anime: "posters/6",
+    Halloween: "posters/11",
+    Navidad: "images/navidad",
+    "Cabra secreta": "images/goat",
+  };
+  const path = art[data.edition];
+  if (path) {
+    const scene = new Image();
+    scene.src = asset("/" + path + ".webp");
+    await scene.decode();
+    ctx.globalAlpha = 0.26;
+    const size = Math.min(scene.naturalHeight, scene.naturalWidth);
+    ctx.drawImage(
+      scene,
+      (scene.naturalWidth - size) / 2,
+      (scene.naturalHeight - size) / 2,
+      size,
+      size,
+      390,
+      0,
+      600,
+      600,
+    );
+    ctx.globalAlpha = 1;
+  }
   ctx.fillStyle = "rgba(245,217,154,.085)";
   for (let i = 0; i < 78000; i++)
     ctx.fillRect(Math.random() * 1400, Math.random() * 600, 1, 1);
@@ -61,18 +92,66 @@ export async function printTicket(data: Booking, url: string) {
     ctx.font = font;
     ctx.fillText(str, x, y, width);
   };
+  const logo = new Image();
+  logo.src = asset("/cabra.svg");
+  await logo.decode();
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = data.color;
+  ctx.lineWidth = 6;
+  ctx.setLineDash([]);
+  for (let i = 0; i < 14; i++) {
+    ctx.beginPath();
+    ctx.arc(850, 300, 110 + i * 29, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.drawImage(logo, 808, 64, 120, 120);
   text("CINEPHILES ORIGINALS", "700 38px Cinzel", 90, 122, 820);
-  text("ENTRADA DE COLECCIÓN", "600 22px Manrope", 90, 184, 820);
-  text(data.name, "500 86px Playfair", 86, 320, 830, true);
-  text(data.genre.toUpperCase(), "600 34px Manrope", 90, 416, 820);
-  text(
-    "Recuerdo simbólico · Sin validez como acreditación",
-    "600 23px Manrope",
-    90,
-    510,
-    850,
-    true,
-  );
+  if (reverse) {
+    text("FUNCIÓN DEL " + data.date, "600 26px Manrope", 90, 202, 760);
+    text(
+      "Cada historia encuentra su butaca.",
+      "500 56px Playfair",
+      90,
+      320,
+      820,
+      true,
+    );
+    text(
+      "SALA " + data.room + "   /   " + data.edition.toUpperCase(),
+      "700 36px Cinzel",
+      90,
+      434,
+      820,
+    );
+    text(
+      "Escanea el código para conocer la comunidad.",
+      "600 23px Manrope",
+      90,
+      510,
+      810,
+      true,
+    );
+  } else {
+    text(
+      "SALA " + data.room + "   /   " + data.edition.toUpperCase(),
+      "600 22px Manrope",
+      90,
+      184,
+      820,
+    );
+    text(data.name, "500 86px Playfair", 86, 320, 830, true);
+    text(data.genre.toUpperCase(), "600 34px Manrope", 90, 416, 820);
+    text(
+      "Recuerdo simbólico · Sin validez como acreditación",
+      "600 23px Manrope",
+      90,
+      510,
+      850,
+      true,
+    );
+  }
   ctx.textAlign = "center";
   text("BUTACA", "600 25px Manrope", 1176, 125, 287);
   text(data.seat, "700 82px Cinzel", 1176, 230, 290, true);

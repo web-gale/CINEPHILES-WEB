@@ -1,0 +1,225 @@
+.preview,
+.mapview {
+  text-align: center;
+}
+.pair label {
+  min-width: 0;
+}
+.map,
+.mapview .btn {
+  margin: 0 6px 8px 0;
+}
+.mapview {
+  width: min(96%, 480px);
+  padding: clamp(9px, 3vw, 24px);
+}
+.screen {
+  padding: 12px;
+  border-top: 3px solid #ffffda;
+  box-shadow: inset 0 15px 18px -15px #ffcb73;
+  border-radius: 45%;
+  font: 600 13px Cinzel;
+  letter-spacing: 0.2em;
+}
+.seats {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 8px);
+  margin: 10px 0 24px;
+}
+.seats button {
+  display: grid;
+  place-content: center;
+  aspect-ratio: 1;
+  border: 1px solid #bd5462;
+  border-bottom: 4px solid #8d3543;
+  background: #570d1b;
+  border-radius: 32% 32% 14% 14%;
+  font-weight: bold;
+  font-size: clamp(12px, 3vw, 15px);
+  transition: 0.2s;
+}
+.seats [aria-pressed="true"] {
+  background: var(--light);
+  box-shadow: 0 0 20px #de8f3a88;
+  color: var(--ink);
+  transform: scale(1.15);
+}
+.collection div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.collection button {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.collection button + button {
+  color: var(--light);
+}
+.flip {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1200px);
+  transition: transform 0.8s cubic-bezier(0.3, 0, 0.15, 1);
+}
+.flip.reverse {
+  transform: perspective(1200px) rotateY(180deg);
+}
+.flip img {
+  backface-visibility: hidden;
+  display: block;
+  width: 100%;
+  animation: none;
+}
+.back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+.printing .flip {
+  animation: print 0.8s both;
+}
+.printing:before,
+.printing:after,
+.printing i {
+  position: absolute;
+  content: "";
+  z-index: 1;
+}
+.printing:before {
+  width: 100%;
+  height: 5px;
+  left: 0;
+  background: #352421;
+  box-shadow: 0 0 12px var(--gold);
+  animation: fadeOut 0.25s 0.73s both;
+}
+.printing:after {
+  height: 100%;
+  top: 0;
+  left: 70.7%;
+  border-left: 2px dashed #ffe8a6;
+  animation: light 0.45s 0.72s both;
+}
+.printing i {
+  top: 30%;
+  left: 84%;
+  box-shadow: 0 0 6cqw 3cqw #ffdf9e;
+  animation: light 0.5s 1s both;
+}
+.stamp {
+  position: absolute;
+  top: 10.6%;
+  width: 8.6%;
+  left: 57.7%;
+  animation: stamp 0.45s 0.83s both;
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 3;
+  }
+  70% {
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.preview .actions {
+  animation: pop 0.4s;
+  justify-content: center;
+}
+.commands button {
+  min-height: 44px;
+}
+.chat [role="log"] img {
+  float: left;
+  width: 70px;
+  height: 94px;
+  object-fit: cover;
+  margin: 0 12px 4px 0;
+  border-radius: 4px;
+}
+.chat [role="log"] p {
+  display: flow-root;
+}
+.chat p a {
+  display: block;
+  color: var(--cyan);
+  text-decoration: underline;
+  padding: 10px 0;
+}
+.guide summary {
+  font-size: 16px;
+  padding: 12px 0;
+}
+.guide summary:after {
+  content: "+";
+}
+.guide[open] summary:after {
+  content: "−";
+}
+.bot-link {
+  overflow: hidden;
+  animation: wave 1s 3.6s both;
+}
+.bot-link img {
+  transition: translate 0.5s;
+  scale: 1.08;
+  translate: calc(var(--px, 0) * 6px) calc(var(--py, 0) * 5px);
+}
+.bot-link:before {
+  position: absolute;
+  content: "";
+  z-index: 1;
+  inset: 29% 32% 58%;
+  border-radius: 40%;
+  background: #03111a;
+  animation: blink 5s infinite;
+}
+.sleeping:before {
+  animation: none;
+  border-bottom: 1px solid var(--cyan);
+}
+.sleeping {
+  filter: saturate(0.4);
+}
+.botart.celebrate img {
+  animation: wave 0.8s both;
+  filter: drop-shadow(0 0 18px #35d5e87d);
+}
+@keyframes wave {
+  25% {
+    rotate: 10deg;
+    scale: 1.05;
+  }
+  60% {
+    rotate: -10deg;
+  }
+  85% {
+    rotate: 5deg;
+  }
+}
+@keyframes blink {
+  0%,
+  92%,
+  99%,
+  100% {
+    opacity: 0;
+  }
+  95% {
+    opacity: 1;
+  }
+}
+.paused *:before,
+section:not(.visible) .bot-link:before {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bot-link:before {
+    display: none;
+  }
+}

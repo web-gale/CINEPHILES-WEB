@@ -19,6 +19,7 @@ import { setupMotion } from "./motion";
 import "./style.css";
 import "./layout.css";
 import "./stage.css";
+import "./experiences.css";
 function About() {
   const statistics = {
     ...c.statistics,
