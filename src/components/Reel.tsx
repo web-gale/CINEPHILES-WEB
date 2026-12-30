@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Film } from "lucide-react";
-import { motionAllowed } from "../motion";
+import { motionAllowed, lightMode } from "../motion";
 
 export function Reel() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current!;
-    if (!motionAllowed() || innerWidth < 760) return;
+    if (lightMode() || !motionAllowed() || innerWidth < 760) return;
     let stop: (() => void) | undefined;
     let disposed = false;
     const obs = new IntersectionObserver(([entry]) => {

@@ -1,8 +1,8 @@
 import { asset } from "./asset";
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Plus, ArrowUp } from "lucide-react";
-import { Header, Theater } from "./components/Theater";
+import { Header, Theater, Intro, showIntro } from "./components/Theater";
 import { Reel } from "./components/Reel";
 import { Join, Share } from "./components/Shared";
 import { Bot } from "./components/Bot";
@@ -18,6 +18,7 @@ import { about, rooms, faq } from "./data/content";
 import { setupMotion } from "./motion";
 import "./style.css";
 import "./layout.css";
+import "./stage.css";
 function About() {
   const statistics = {
     ...c.statistics,
@@ -69,7 +70,7 @@ function About() {
 }
 function Rooms() {
   return (
-    <section id="salas">
+    <section id="salas" tabIndex={-1}>
       <div className="wrap">
         <span className="eyebrow">Comunidad de WhatsApp</span>
         <h2 className="reveal">Nuestras salas</h2>
@@ -205,21 +206,35 @@ function Footer() {
   );
 }
 function App() {
+  const [intro, setIntro] = useState(showIntro);
+  useEffect(() => {
+    if (!intro) return;
+    const t = setTimeout(() => setIntro(false), 3500);
+    try {
+      sessionStorage.setItem("premiere", "1");
+    } catch {
+      /* privado */
+    }
+    return () => clearTimeout(t);
+  }, [intro]);
   useEffect(setupMotion, []);
   return (
     <>
-      <Header />
-      <main>
-        <Theater />
-        <Rooms />
-        <Bot />
-        <Specials />
-        <Ticket />
-        <About />
-        <Team />
-        <Faq />
-      </main>
-      <Footer />
+      {intro && <Intro />}
+      <div inert={intro}>
+        <Header />
+        <main>
+          <Theater />
+          <Rooms />
+          <Bot />
+          <Specials />
+          <Ticket />
+          <About />
+          <Team />
+          <Faq />
+        </main>
+        <Footer />
+      </div>
     </>
   );
 }

@@ -28,28 +28,26 @@ const more = [
   ["equipo", "Equipo"],
   ["faq", "Preguntas frecuentes"],
 ];
-let audio: AudioContext | undefined;
-function clickSound() {
-  if (!audio) return;
-  const a = audio,
-    o = a.createOscillator(),
-    g = a.createGain(),
-    t = a.currentTime;
-  o.frequency.value = 960;
-  o.frequency.exponentialRampToValueAtTime(180, t + 0.065);
-  g.gain.value = 0.055;
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-  o.connect(g).connect(a.destination);
-  o.start();
-  o.stop(t + 0.1);
-}
+import { enabled, effect, setAudio, saveLocal } from "../audio";
+import { lightMode } from "../motion";
 export function Header() {
-  const [sound, setSound] = useState(false),
+  const [sound, setSound] = useState(enabled),
     [open, setOpen] = useState(false),
     [active, setActive] = useState("inicio");
   const [expanded, expand] = useState(false);
   const communityButton = useRef<HTMLButtonElement>(null);
   const [past, showDock] = useState(false);
+  useEffect(() => {
+    function click(e: MouseEvent) {
+      if (
+        (e.target as Element).closest("a,button,summary") &&
+        !(e.target as Element).closest(".audio,.seats,.explore")
+      )
+        effect("clap");
+    }
+    document.addEventListener("click", click, true);
+    return () => document.removeEventListener("click", click, true);
+  }, []);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -162,11 +160,7 @@ export function Header() {
               title={sound ? "Silenciar" : "Activar sonido"}
               aria-pressed={sound}
               onClick={() => {
-                if (!sound) {
-                  audio ??= new AudioContext();
-                  void audio.resume();
-                  clickSound();
-                }
+                setAudio(!sound);
                 setSound(!sound);
               }}
             >
@@ -203,7 +197,7 @@ export function Header() {
     </>
   );
 }
-function showIntro() {
+export function showIntro() {
   try {
     return (
       motionAllowed() && !location.hash && !sessionStorage.getItem("premiere")
@@ -215,51 +209,111 @@ function showIntro() {
 function Dust() {
   return (
     <div className="dust" aria-hidden>
-      {Array.from({ length: 36 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: ((i * 37) % 97) + "%",
-            top: ((i * 23) % 79) + "%",
-            animationDelay: -i * 0.67 + "s",
-            animationDuration: 6 + (i % 7) + "s",
-          }}
-        />
-      ))}
+      {Array.from(
+        { length: lightMode() ? 8 : innerWidth < 1025 ? 20 : 36 },
+        (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: ((i * 37) % 97) + "%",
+              top: ((i * 23) % 79) + "%",
+              animationDelay: -i * 0.67 + "s",
+              animationDuration: 6 + (i % 7) + "s",
+            }}
+          />
+        ),
+      )}
+    </div>
+  );
+}
+
+export function Intro() {
+  return (
+    <div className="intro" aria-hidden="true">
+      <div className="curtain" />
+      <div className="curtain right" />
+      <div className="beam" />
+      <Dust />
+      <strong>
+        <img alt="" src={asset("/cabra.svg")} />
+        CINEPHILES
+      </strong>
     </div>
   );
 }
 export function Theater() {
-  const [intro, setIntro] = useState(showIntro);
   const [taps, setTaps] = useState(0);
+  const modal = useRef<HTMLDialogElement>(null);
+  const stage = useRef<HTMLElement>(null);
+  const timer = useRef<number>(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    if (!intro) return;
-    try {
-      sessionStorage.setItem("premiere", "1");
-    } catch {
-      /* Navegación privada */
-    }
-    const end = () => setIntro(false);
-    const t = setTimeout(end, 2100);
-    window.addEventListener("scroll", end, { once: true });
-    window.addEventListener("keydown", end, { once: true });
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("scroll", end);
-      window.removeEventListener("keydown", end);
-    };
-  }, [intro]);
-  useEffect(() => {
-    if (taps >= 5) {
-      const t = setTimeout(() => setTaps(0), 4100);
-      return () => clearTimeout(t);
+    if (taps === 5) {
+      saveLocal("secret", "1");
+      window.dispatchEvent(new Event("edition"));
+      modal.current?.showModal();
+      setTaps(0);
     }
   }, [taps]);
+  function travel(event: React.MouseEvent<HTMLAnchorElement>) {
+    effect("curtain");
+    if (
+      !motionAllowed() ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
+    event.preventDefault();
+    const el = stage.current!;
+    if (el.classList.contains("travel")) return;
+    const origin = location.href;
+    el.classList.add("travel");
+    timer.current = window.setTimeout(() => {
+      if (location.href === origin && scrollY < el.offsetHeight) {
+        location.hash = "salas";
+        document.getElementById("salas")?.focus({ preventScroll: true });
+      }
+      timer.current = window.setTimeout(
+        () => el.classList.remove("travel"),
+        680,
+      );
+    }, 810);
+  }
   return (
-    <section id="inicio" className="theater">
-      <div className="hall" />
-      <div className="beam" />
-      <Dust />
+    <section id="inicio" ref={stage} className="theater">
+      <div className="track" aria-hidden>
+        <div className="hall">
+          <div className="wings" />
+          <div className="aisle" />
+          <div className="chairs" />
+        </div>
+        <div className="beam" />
+        <div className="lens" />
+        <Dust />
+        {Array.from({ length: 7 }, (_, i) => (
+          <i
+            className="step"
+            key={i}
+            style={{
+              bottom: 2 + i * 3 + "%",
+              width: 18 - i * 1.7 + "%",
+              animationDelay: i * 65 + "ms",
+            }}
+          />
+        ))}
+        {Array.from({ length: 4 }, (_, i) => (
+          <i
+            className="bulbs"
+            key={i}
+            style={{
+              top: 74 - i * 15 + "%",
+              animationDelay: 2.15 + i * 0.14 + "s",
+            }}
+          />
+        ))}
+      </div>
       <div className="hero">
         <div className="crest">
           <i />
@@ -271,13 +325,34 @@ export function Theater() {
           </button>
           <i />
         </div>
-        <div role="status">
-          {taps >= 5 && (
-            <div className="secret">
-              ¡Escena poscréditos! La cabra se quedó con la última palomita.
-            </div>
+        <dialog ref={modal} aria-label="Escena poscréditos" className="secret">
+          {taps === 0 && (
+            <img
+              loading="lazy"
+              src={asset("/images/goat.webp")}
+              alt="La cabra en primera fila con lentes 3D y palomitas"
+            />
           )}
-        </div>
+          <h3>¡Escena poscréditos!</h3>
+          <p>
+            La última palomita era suya. Desbloqueaste la edición secreta de tu
+            entrada.
+          </p>
+          <a
+            href="#entrada"
+            className="btn gold"
+            onClick={() => modal.current?.close()}
+          >
+            Crear mi entrada
+          </a>
+          <button
+            className="icon close"
+            aria-label="Cerrar"
+            onClick={() => modal.current?.close()}
+          >
+            <X />
+          </button>
+        </dialog>
         <h1>CINEPHILES</h1>
         <p className="tagline">Tu butaca está lista.</p>
         <p className="lead">
@@ -286,7 +361,7 @@ export function Theater() {
         </p>
         <div className="actions">
           <Join gold label="Unirme por WhatsApp" />
-          <a className="btn explore" href="#salas">
+          <a onClick={travel} className="btn explore" href="#salas">
             <LayoutGrid />
             Ver las 4 salas
           </a>
@@ -324,16 +399,6 @@ export function Theater() {
       >
         <img src={asset("/images/bot.webp")} alt="" />
       </a>
-      {intro && (
-        <div className="intro">
-          <div className="curtain" />
-          <div className="curtain right" />
-          <div className="beam" />
-          <Dust />
-          <strong aria-hidden="true">CINEPHILES</strong>
-          <button onClick={() => setIntro(false)}>Omitir intro</button>
-        </div>
-      )}
     </section>
   );
 }

@@ -3,7 +3,25 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 export const motionAllowed = () =>
   !matchMedia("(prefers-reduced-motion: reduce)").matches;
+export function lightMode() {
+  const n = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData: boolean };
+  };
+  return (
+    (n.hardwareConcurrency || 8) <= 4 ||
+    (n.deviceMemory || 8) <= 4 ||
+    !!n.connection?.saveData
+  );
+}
 export function setupMotion() {
+  document.documentElement.classList.toggle("lite", lightMode());
+  const pause = () =>
+    document.documentElement.classList.toggle("paused", document.hidden);
+  document.addEventListener("visibilitychange", pause);
+  const resize = new ResizeObserver(() => ScrollTrigger.refresh(true));
+  resize.observe(document.querySelector("main")!);
+
   const observer = new IntersectionObserver((entries) =>
     entries.forEach((e) =>
       e.target.classList.toggle("visible", e.isIntersecting),
@@ -23,6 +41,18 @@ export function setupMotion() {
       end: "bottom top",
       scrub: true,
     };
+    if (!lightMode()) {
+      gsap.fromTo(
+        ".chairs",
+        { yPercent: 0 },
+        { yPercent: 5, scrollTrigger: hero, ease: "none" },
+      );
+      gsap.fromTo(
+        ".aisle",
+        { scale: 1 },
+        { scale: 1.1, scrollTrigger: hero, ease: "none" },
+      );
+    }
     gsap.fromTo(
       ".hall",
       { scale: 1, yPercent: 0 },
@@ -59,7 +89,7 @@ export function setupMotion() {
         scrollTrigger: { trigger: el, once: true },
       }),
     );
-    document.querySelectorAll(".vote,.podium").forEach((el) =>
+    document.querySelectorAll(".podium").forEach((el) =>
       gsap.from(el.children, {
         scaleX: el.matches(".vote") ? 0 : 1,
         y: el.matches(".podium") ? 36 : 0,
@@ -75,6 +105,24 @@ export function setupMotion() {
     "(hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference)",
     () => {
       const ctrl = new AbortController();
+      const stage = document.querySelector<HTMLElement>(".theater")!;
+      if (!lightMode())
+        stage.addEventListener(
+          "pointermove",
+          (e) => {
+            const rect = stage.getBoundingClientRect();
+            stage.style.setProperty(
+              "--px",
+              String(e.clientX / rect.width - 0.5),
+            );
+            stage.style.setProperty(
+              "--py",
+              String((e.clientY - rect.top) / rect.height - 0.5),
+            );
+          },
+          { signal: ctrl.signal },
+        );
+
       document
         .querySelectorAll<HTMLElement>(".btn:not(:disabled),.room,.stub")
         .forEach((el) => {
@@ -97,15 +145,21 @@ export function setupMotion() {
               el.style.setProperty("--y", y + "px");
               const dx = x / r.width - 0.5,
                 dy = y / r.height - 0.5;
-              if (!el.matches(".room"))
+              if (!el.matches(".room:has(details[open])"))
                 gsap.to(el, {
-                  ...(el.matches(".stub")
+                  ...(el.matches(".room")
                     ? {
-                        rotateX: -dy * 16,
-                        rotateY: dx * 16,
-                        transformPerspective: 800,
+                        rotateX: -dy * 4,
+                        rotateY: dx * 6,
+                        transformPerspective: 1200,
                       }
-                    : { x: dx * 9, y: dy * 9 }),
+                    : el.matches(".stub")
+                      ? {
+                          rotateX: -dy * 16,
+                          rotateY: dx * 16,
+                          transformPerspective: 800,
+                        }
+                      : { x: dx * 9, y: dy * 9 }),
                   overwrite: true,
                   duration: 0.25,
                 });
@@ -118,6 +172,8 @@ export function setupMotion() {
     },
   );
   return () => {
+    resize.disconnect();
+    document.removeEventListener("visibilitychange", pause);
     mm.revert();
     observer.disconnect();
     document.removeEventListener("toggle", refresh, true);
