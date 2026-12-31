@@ -1,6 +1,8 @@
 # CINEPHILES — Tu butaca está lista.
 
-Web de la comunidad de WhatsApp fundada por Alvaro G. Presenta las salas, las normas y los especiales. Incluye una demo local de CINEBOT y un recuerdo descargable. La portada, las recomendaciones y las entradas funcionan como sitio estático. Los estrenos y las votaciones abiertas usan funciones opcionales de Vercel.
+Web de la comunidad de WhatsApp fundada por Alvaro G. Presenta las salas, las normas y los especiales. Incluye una demo local de CINEBOT y un recuerdo descargable. La portada, las recomendaciones y las entradas funcionan como sitio estático. El catálogo de TMDB, las votaciones y el muro moderado usan funciones de Vercel.
+
+[Explorar, Club y guía de moderación](docs/CLUB.md)
 
 [Informe de la versión 2.0](docs/INFORME-V2.md)
 
@@ -13,7 +15,7 @@ Web de la comunidad de WhatsApp fundada por Alvaro G. Presenta las salas, las no
 3. Ejecuta `npm run dev` y abre la dirección local que muestra Vite. El puerto predeterminado es 5173.
 4. Para comprobar el resultado optimizado, ejecuta `npm run build` y luego `npm run preview`. La compilación valida TypeScript y genera `dist/`. Detén cada servidor con Ctrl+C.
 
-El estado de la apertura automática del telón se guarda en `sessionStorage` con la clave `premiere`. Para repetir la intro, abre una nueva sesión sin fragmento de navegación y con las animaciones habilitadas. El sonido comienza apagado. El navegador recuerda la preferencia, la edición elegida y el desbloqueo en almacenamiento local. Pulsa cinco veces el emblema de la cabra para ver la sorpresa.
+La intro vuelve a reproducirse en cada carga de la portada sin fragmento. Se omite con movimiento reducido o calidad ligera. Los enlaces directos a secciones entran en la sección elegida. El sonido comienza apagado. El navegador recuerda la preferencia, la edición elegida y el desbloqueo en almacenamiento local. Pulsa cinco veces el emblema de la cabra para ver la sorpresa.
 
 ## Activar WhatsApp y las redes
 
@@ -106,4 +108,4 @@ El servidor local de Vite no ejecuta las funciones de Vercel. Las pruebas locale
 4. Despliega la rama después de guardar. Sirve tanto un nuevo commit como **Deployments → menú del último despliegue de esa rama → Redeploy**. Los cambios de variables no se aplican a despliegues anteriores.
 5. Abre [el diagnóstico de la Preview](https://cinephiles-web-git-feat-cinephiles-v2-alvaro-galeano.vercel.app/api/releases?estado=1) con tu cuenta de Vercel. «TMDB conectado» confirma que el servidor consultó la cartelera. Si falta la variable, revisa el proyecto, la rama y la fecha del despliegue. Si TMDB rechaza el acceso, verifica el token de lectura. El diagnóstico usa `VERCEL_ENV=preview` y no muestra la credencial.
 6. El [diagnóstico de recomendaciones](https://cinephiles-web-git-feat-cinephiles-v2-alvaro-galeano.vercel.app/api/recommendations?estado=1) indica la fecha de Asunción, el título del día y cuántas fichas de TMDB obtuvo la ruleta por formato. También puedes ejecutar `npm run build && node scripts/check-tmdb.mjs` en un entorno que ya tenga la variable privada para comprobar ambas funciones con datos reales.
-7. Revisa [Especiales](https://cinephiles-web-git-feat-cinephiles-v2-alvaro-galeano.vercel.app/#especiales). Si TMDB devuelve títulos, aparecen en **Estrenos de la semana**. Las rutas `/api/releases` y `/api/recommendations` devuelven los datos en JSON. Las tres secciones comparten la misma variable privada. Configura el entorno **Production** cuando apruebes la publicación.
+7. Revisa [Especiales](https://cinephiles-web-git-feat-cinephiles-v2-alvaro-galeano.vercel.app/#especiales). Si TMDB devuelve títulos, aparecen en **Estrenos de la semana**. Las rutas `/api/releases` y `/api/recommendations` devuelven los datos en JSON. La portada, el buscador y las fichas también usan esa variable a través de `/api/cinema`. Configura el entorno **Production** cuando apruebes la publicación.
