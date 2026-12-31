@@ -2,193 +2,363 @@ import { asset } from "../asset";
 import { useEffect, useRef, useState } from "react";
 import {
   Menu,
+  Search,
+  SlidersHorizontal,
   X,
   Ticket,
   Volume2,
   VolumeX,
   LayoutGrid,
+  House,
+  Bot,
   ChevronDown,
 } from "lucide-react";
 import { community } from "../config/community";
-import { Join } from "./Shared";
+import { Join, Share } from "./Shared";
 import { motionAllowed } from "../motion";
 
+import { Projection } from "./Cinema";
+import { panel } from "../cinema";
+import { Auditorium } from "./Effects";
 const links = [
   ["inicio", "Inicio"],
-  ["nosotros", "Nosotros"],
+
   ["salas", "Salas"],
   ["cinebot", "CINEBOT"],
+  ["explorar", "Explorar"],
   ["especiales", "Especiales"],
-  ["equipo", "Equipo"],
-  ["faq", "FAQ"],
+  ["club", "Club"],
 ];
-let audio: AudioContext | undefined;
-function clickSound() {
-  if (!audio) return;
-  const a = audio,
-    o = a.createOscillator(),
-    g = a.createGain(),
-    t = a.currentTime;
-  o.frequency.value = 960;
-  o.frequency.exponentialRampToValueAtTime(180, t + 0.065);
-  g.gain.value = 0.055;
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-  o.connect(g).connect(a.destination);
-  o.start();
-  o.stop(t + 0.1);
-}
+const more = [
+  ["nosotros", "Nosotros"],
+  ["equipo", "Equipo"],
+  ["faq", "Preguntas frecuentes"],
+];
+import { enabled, effect, setAudio, saveLocal } from "../audio";
+import { useQuality } from "../motion";
 export function Header() {
-  const [sound, setSound] = useState(false),
+  const [sound, setSound] = useState(enabled),
     [open, setOpen] = useState(false),
     [active, setActive] = useState("inicio");
+  const [expanded, expand] = useState(false);
+  const communityButton = useRef<HTMLButtonElement>(null);
+  const [past, showDock] = useState(false);
+  useEffect(() => {
+    function click(e: MouseEvent) {
+      if (
+        (e.target as Element).closest("a,button,summary") &&
+        !(e.target as Element).closest(".audio,.seats,.explore")
+      )
+        effect("clap");
+    }
+    document.addEventListener("click", click, true);
+    return () => document.removeEventListener("click", click, true);
+  }, []);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.key === "Escape" && expanded) {
+        expand(false);
+        communityButton.current?.focus();
+        return;
+      }
       if (e.key === "Escape" && open) {
         setOpen(false);
         toggle.current?.focus();
       }
     }
-    const spy = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(e.target.id);
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" },
-    );
-    document.querySelectorAll("main>section").forEach((el) => spy.observe(el));
     document.addEventListener("keydown", key);
-    return () => {
-      spy.disconnect();
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
+    return () => document.removeEventListener("keydown", key);
+  }, [open, expanded]);
   useEffect(() => {
-    const feedback = (e: MouseEvent) => {
-      if ((e.target as Element).closest("a,button,summary")) clickSound();
+    const sections = Array.from(document.querySelectorAll("main>section"));
+    let last = scrollY,
+      timer = 0;
+    function hide() {
+      if (!document.querySelector(".dock:focus-within,.dock:hover"))
+        showDock(false);
+    }
+    function track() {
+      const mark = innerHeight * 0.32;
+      setActive(
+        sections.filter((el) => el.getBoundingClientRect().top <= mark).at(-1)
+          ?.id || "inicio",
+      );
+      if (Math.abs(scrollY - last) > 6 || scrollY === last) {
+        showDock(
+          sections[0].getBoundingClientRect().bottom <= 100 &&
+            (scrollY <= last ||
+              sections.some(
+                (el) => Math.abs(el.getBoundingClientRect().top - 70) < 15,
+              )),
+        );
+        clearTimeout(timer);
+        timer = window.setTimeout(hide, 2400);
+        last = scrollY;
+      }
+    }
+    track();
+    window.addEventListener("scroll", track, { passive: true });
+    window.addEventListener("resize", track);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", track);
+      window.removeEventListener("resize", track);
     };
-    if (sound) document.addEventListener("click", feedback, true);
-    return () => document.removeEventListener("click", feedback, true);
-  }, [sound]);
+  }, []);
+  function close() {
+    setOpen(false);
+    expand(false);
+  }
   return (
-    <header
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-      onClick={(e) => {
-        if ((e.target as Element).closest("a")) setOpen(false);
-      }}
-    >
-      <a href="#inicio" className="brand">
-        <img src={asset(community.communityLogo)} alt="" />
-        Cinephiles
-      </a>
-      <button
-        className="hamburger icon"
-        aria-controls="nav"
-        ref={toggle}
-        aria-label="Menú"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
+    <>
+      <header
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) close();
+        }}
+        onClick={(e) => {
+          if ((e.target as Element).closest("a")) close();
+        }}
       >
-        {open ? <X /> : <Menu />}
-      </button>
-      <nav id="nav" className={open ? "open" : ""}>
-        {links.map(([id, name]) => (
-          <a
-            key={id}
-            href={"#" + id}
-            aria-current={id === active ? "location" : undefined}
-          >
-            {name}
-          </a>
-        ))}
-      </nav>
-      <div className="tools">
-        {typeof AudioContext !== "undefined" && (
-          <button
-            className="icon audio"
-            aria-label="Efectos de sonido"
-            title={sound ? "Silenciar" : "Activar sonido"}
-            aria-pressed={sound}
-            onClick={() => {
-              if (!sound) {
-                audio ??= new AudioContext();
-                void audio.resume();
-                clickSound();
-              }
-              setSound(!sound);
-            }}
-          >
-            {sound ? <Volume2 /> : <VolumeX />}
-          </button>
-        )}
-        <a className="pass" href="#entrada" aria-label="Mi entrada">
-          <Ticket />
-          <span>Mi entrada</span>
+        <a href="#inicio" className="brand" aria-label="Cinephiles">
+          <img src={asset(community.communityLogo)} alt="" />
+          Cinephiles
         </a>
-      </div>
-    </header>
+        <button
+          className="hamburger icon"
+          aria-controls="nav"
+          ref={toggle}
+          aria-label="Menú"
+          aria-expanded={open}
+          onClick={() => (open ? close() : setOpen(true))}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav id="nav" className={open ? "open" : ""}>
+          {links.map(([id, name]) => (
+            <a
+              key={id}
+              href={"#" + id}
+              aria-current={id === active ? "location" : undefined}
+            >
+              {name}
+            </a>
+          ))}
+          <div className="community-menu">
+            <button
+              aria-expanded={expanded}
+              aria-controls="community-links"
+              ref={communityButton}
+              onClick={() => expand(!expanded)}
+            >
+              Comunidad <ChevronDown size={15} />
+            </button>
+            <div hidden={!expanded} id="community-links">
+              {more.map(([id, name]) => (
+                <a
+                  key={id}
+                  href={"#" + id}
+                  aria-current={active === id ? "location" : undefined}
+                >
+                  {name}
+                </a>
+              ))}
+            </div>
+          </div>
+        </nav>
+        <div className="tools">
+          <button
+            className="icon"
+            aria-label="Buscar películas y personas"
+            title="Buscar"
+            onClick={() => panel("search")}
+          >
+            <Search />
+          </button>
+          <button
+            className="icon"
+            aria-label="Ajustes de proyección"
+            title="Proyección y modo inmersivo"
+            onClick={() => panel("settings")}
+          >
+            <SlidersHorizontal />
+          </button>
+          {typeof AudioContext !== "undefined" && (
+            <button
+              className="icon audio"
+              aria-label="Efectos de sonido"
+              title={sound ? "Silenciar" : "Activar sonido"}
+              aria-pressed={sound}
+              onClick={() => {
+                setAudio(!sound);
+                setSound(!sound);
+              }}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}
+            </button>
+          )}
+          <a className="pass" href="#entrada" aria-label="Mi entrada">
+            <Ticket />
+            <span>Mi entrada</span>
+          </a>
+        </div>
+      </header>
+      {past && (
+        <nav className="dock" aria-label="Accesos rápidos">
+          {(
+            [
+              ["inicio", "Inicio", House],
+              ["salas", "Salas", LayoutGrid],
+              ["cinebot", "CINEBOT", Bot],
+              ["entrada", "Mi entrada", Ticket],
+            ] as const
+          ).map(([id, name, Icon]) => (
+            <a
+              key={id}
+              href={"#" + id}
+              aria-current={active === id ? "location" : undefined}
+            >
+              <Icon size={18} />
+              {name}
+            </a>
+          ))}
+        </nav>
+      )}
+    </>
   );
 }
-function showIntro() {
-  try {
-    return (
-      motionAllowed() && !location.hash && !sessionStorage.getItem("premiere")
-    );
-  } catch {
-    return false;
-  }
+export function showIntro() {
+  return motionAllowed() && !location.hash;
 }
 function Dust() {
+  const mode = useQuality();
   return (
     <div className="dust" aria-hidden>
-      {Array.from({ length: 36 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: ((i * 37) % 97) + "%",
-            top: ((i * 23) % 79) + "%",
-            animationDelay: -i * 0.67 + "s",
-            animationDuration: 6 + (i % 7) + "s",
-          }}
-        />
-      ))}
+      {Array.from(
+        { length: mode !== "ultra" ? 8 : innerWidth < 1025 ? 20 : 36 },
+        (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: ((i * 37) % 97) + "%",
+              top: ((i * 23) % 79) + "%",
+              animationDelay: -i * 0.67 + "s",
+              animationDuration: 6 + (i % 7) + "s",
+            }}
+          />
+        ),
+      )}
+    </div>
+  );
+}
+
+export function Intro() {
+  return (
+    <div className="intro" aria-hidden="true">
+      <Auditorium />
+      <div className="curtain" />
+      <div className="curtain right" />
+      <div className="beam" />
+      <Dust />
+      <strong>
+        <img alt="" src={asset("/cabra.svg")} />
+        CINEPHILES
+      </strong>
     </div>
   );
 }
 export function Theater() {
-  const [intro, setIntro] = useState(showIntro);
-  const [taps, setTaps] = useState(0);
+  const [sleep, rest] = useState(false);
   useEffect(() => {
-    if (!intro) return;
-    try {
-      sessionStorage.setItem("premiere", "1");
-    } catch {
-      /* Navegación privada */
-    }
-    const end = () => setIntro(false);
-    const t = setTimeout(end, 2100);
-    window.addEventListener("scroll", end, { once: true });
-    window.addEventListener("keydown", end, { once: true });
+    let t: number;
+    const wake = () => {
+      clearTimeout(t);
+      rest(false);
+      t = window.setTimeout(() => rest(true), 35000);
+    };
+    wake();
+    const signals = ["pointermove", "pointerdown", "keydown", "scroll"];
+    signals.forEach((name) =>
+      window.addEventListener(name, wake, { passive: true }),
+    );
     return () => {
       clearTimeout(t);
-      window.removeEventListener("scroll", end);
-      window.removeEventListener("keydown", end);
+      signals.forEach((name) => window.removeEventListener(name, wake));
     };
-  }, [intro]);
+  }, []);
+  const [taps, setTaps] = useState(0);
+  const modal = useRef<HTMLDialogElement>(null);
+  const stage = useRef<HTMLElement>(null);
+  const timer = useRef<number>(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    if (taps >= 5) {
-      const t = setTimeout(() => setTaps(0), 4100);
-      return () => clearTimeout(t);
+    if (taps === 5) {
+      saveLocal("secret", "1");
+      window.dispatchEvent(new Event("edition"));
+      modal.current?.showModal();
+      setTaps(0);
     }
   }, [taps]);
+  function travel(event: React.MouseEvent<HTMLAnchorElement>) {
+    effect("curtain");
+    if (
+      !motionAllowed() ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
+    event.preventDefault();
+    const el = stage.current!;
+    if (el.classList.contains("travel")) return;
+    const origin = location.href;
+    el.classList.add("travel");
+    timer.current = window.setTimeout(() => {
+      if (location.href === origin && scrollY < el.offsetHeight) {
+        location.hash = "salas";
+        document.getElementById("salas")?.focus({ preventScroll: true });
+      }
+      timer.current = window.setTimeout(
+        () => el.classList.remove("travel"),
+        680,
+      );
+    }, 810);
+  }
   return (
-    <section id="inicio" className="theater">
-      <div className="hall" />
-      <div className="beam" />
-      <Dust />
+    <section id="inicio" ref={stage} className="theater">
+      <div className="track" aria-hidden>
+        <div className="hall">
+          <div className="wings" />
+          <div className="aisle" />
+          <div className="chairs" />
+        </div>
+        <div className="beam" />
+        <div className="lens" />
+        <Dust />
+        {Array.from({ length: 7 }, (_, i) => (
+          <i
+            className="step"
+            key={i}
+            style={{
+              bottom: 2 + i * 3 + "%",
+              width: 18 - i * 1.7 + "%",
+              animationDelay: i * 65 + "ms",
+            }}
+          />
+        ))}
+        {Array.from({ length: 4 }, (_, i) => (
+          <i
+            className="bulbs"
+            key={i}
+            style={{
+              top: 74 - i * 15 + "%",
+              animationDelay: 2.15 + i * 0.14 + "s",
+            }}
+          />
+        ))}
+      </div>
+      <Projection />
       <div className="hero">
         <div className="crest">
           <i />
@@ -200,13 +370,34 @@ export function Theater() {
           </button>
           <i />
         </div>
-        <div role="status">
-          {taps >= 5 && (
-            <div className="secret">
-              ¡Escena poscréditos! La cabra se quedó con la última palomita.
-            </div>
+        <dialog ref={modal} aria-label="Escena poscréditos" className="secret">
+          {taps === 0 && (
+            <img
+              loading="lazy"
+              src={asset("/images/goat.webp")}
+              alt="La cabra en primera fila con lentes 3D y palomitas"
+            />
           )}
-        </div>
+          <h3>¡Escena poscréditos!</h3>
+          <p>
+            La última palomita era suya. Desbloqueaste la edición secreta de tu
+            entrada.
+          </p>
+          <a
+            href="#entrada"
+            className="btn gold"
+            onClick={() => modal.current?.close()}
+          >
+            Crear mi entrada
+          </a>
+          <button
+            className="icon close"
+            aria-label="Cerrar"
+            onClick={() => modal.current?.close()}
+          >
+            <X />
+          </button>
+        </dialog>
         <h1>CINEPHILES</h1>
         <p className="tagline">Tu butaca está lista.</p>
         <p className="lead">
@@ -214,34 +405,37 @@ export function Theater() {
           <br /> las series, el anime y las grandes historias.
         </p>
         <div className="actions">
-          <Join gold />
-          <a className="btn explore" href="#salas">
+          <Join gold label="Unirme por WhatsApp" />
+          <a onClick={travel} className="btn explore" href="#salas">
             <LayoutGrid />
-            Explorar nuestros grupos
+            Ver las 4 salas
           </a>
         </div>
+        <div className="quick">
+          {community.instagramUrl && (
+            <a target="_blank" rel="noreferrer" href={community.instagramUrl}>
+              Instagram
+            </a>
+          )}
+          {community.tiktokUrl && (
+            <a target="_blank" rel="noreferrer" href={community.tiktokUrl}>
+              TikTok
+            </a>
+          )}
+          <Share compact />
+        </div>
       </div>
-      <a className="scroll" href="#nosotros">
+      <a className="scroll" href="#salas">
         Descubre más
         <ChevronDown />
       </a>
       <a
-        className="bot-link"
+        className={sleep ? "bot-link sleeping" : "bot-link"}
         aria-label="Ir a la demo de CINEBOT"
         href="#cinebot"
       >
         <img src={asset("/images/bot.webp")} alt="" />
       </a>
-      {intro && (
-        <div className="intro">
-          <div className="curtain" />
-          <div className="curtain right" />
-          <div className="beam" />
-          <Dust />
-          <strong aria-hidden="true">CINEPHILES</strong>
-          <button onClick={() => setIntro(false)}>Omitir intro</button>
-        </div>
-      )}
     </section>
   );
 }

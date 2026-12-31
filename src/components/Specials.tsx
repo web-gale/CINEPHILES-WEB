@@ -1,3 +1,5 @@
+import { Billboard } from "./Billboard";
+import { Agenda } from "./Agenda";
 import { asset } from "../asset";
 import { specials, type Special } from "../data/content";
 import { Trophy } from "lucide-react";
@@ -19,17 +21,20 @@ function Poll({ votes }: { votes: Record<string, number> }) {
             </li>
           ))}
         </ol>
-        <ol className="chart">
-          {rows.map(([name, n]) => (
-            <li key={name}>
-              {name}
-              <div className="vote">
-                <div style={{ width: (n * 100) / (total || 1) + "%" }} />
-              </div>
-              <strong>{n}</strong>
-            </li>
-          ))}
-        </ol>
+        <details className="ranking">
+          <summary>Ver clasificación completa</summary>
+          <ol className="chart">
+            {rows.map(([name, n]) => (
+              <li key={name}>
+                {name}
+                <div className="vote">
+                  <div style={{ width: (n * 100) / (total || 1) + "%" }} />
+                </div>
+                <strong>{n}</strong>
+              </li>
+            ))}
+          </ol>
+        </details>
       </div>
     </>
   );
@@ -50,7 +55,11 @@ export function Specials() {
     <section id="especiales">
       <div className="wrap">
         <span className="eyebrow">Especiales</span>
-        <h2 className="reveal">El público manda</h2>
+        <h2 className="reveal">En cartelera</h2>
+        <Billboard />
+        <h3 className="archive">Eventos y especiales</h3>
+        <Agenda />
+        <p>Funciones anteriores</p>
         {specials.map((s) => (
           <Feature key={s.title} item={s} />
         ))}

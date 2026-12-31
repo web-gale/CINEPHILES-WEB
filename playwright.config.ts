@@ -17,6 +17,7 @@ export default defineConfig({
       command:
         "npm run dev -- --port 5182 --host 127.0.0.1 --strictPort --bypass-lock",
       port: 5182,
+      env: { TMDB_READ_TOKEN: "prueba-local" },
     },
   ],
 });

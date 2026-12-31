@@ -1,0 +1,37 @@
+[
+  {
+    "id": "film",
+    "title": "Mejor película",
+    "options": [
+      "Cinema Paradiso",
+      "Interestelar",
+      "El viaje de Chihiro",
+      "Pequeña Miss Sunshine"
+    ]
+  },
+  {
+    "id": "series",
+    "title": "Mejor serie",
+    "options": ["Dark", "Sherlock", "Gambito de dama", "Kingdom"]
+  },
+  {
+    "id": "acting",
+    "title": "Mejor interpretación",
+    "options": [
+      "Fernanda Torres",
+      "Ricardo Darín",
+      "Yalitza Aparicio",
+      "Gael García Bernal"
+    ]
+  },
+  {
+    "id": "director",
+    "title": "Mejor dirección",
+    "options": [
+      "Lucrecia Martel",
+      "Alfonso Cuarón",
+      "Claudia Llosa",
+      "Guillermo del Toro"
+    ]
+  }
+]

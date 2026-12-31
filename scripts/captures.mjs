@@ -9,13 +9,14 @@ try {
   for (const [width, height] of [
     [1366, 768],
     [390, 844],
+    [820, 1180],
     [1200, 630],
   ]) {
     const page = await browser.newPage({
       viewport: { width, height },
       reducedMotion: "reduce",
     });
-    await page.goto("http://127.0.0.1:5173/");
+    await page.goto(process.env.CAPTURE_URL || "http://127.0.0.1:5173/");
     await page.locator("h1").waitFor();
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -29,7 +30,7 @@ try {
     if (width === 1200) {
       await page.addStyleTag({
         content:
-          "header,.hero .actions,.scroll,.bot-link,.lead{display:none} .theater{--bar:0px;min-height:630px;padding:0 0 45px} h1{font-size:102px} .crest img{width:75px}",
+          "header,.hero .actions,.scroll,.bot-link,.quick,.lead{display:none} .theater{--bar:0px;min-height:630px;padding:0 0 45px} h1{font-size:102px} .crest img{width:75px}",
       });
       await page.screenshot({ path: "public/portada.jpg", quality: 91 });
       continue;
@@ -43,10 +44,18 @@ try {
       if (id === "entrada") {
         await page.getByLabel("Nombre o apodo").fill("Cinéfilo");
         await page.getByText("Generar entrada").click();
-        await page.locator(".printed").waitFor();
+        await page.getByText("Ver reverso").waitFor();
+      }
+      if (id !== "inicio") {
+        // La captura de sección se extiende a toda su altura sin superponer la barra fija.
+        const rect = await target.boundingBox();
+        await page.setViewportSize({
+          width,
+          height: Math.max(height, Math.ceil(rect.height) + 190),
+        });
       }
       await target.evaluate((el) => el.scrollIntoView());
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(240);
       if (id === "inicio")
         await page.screenshot({
           path: "docs/" + id + "-" + width + ".jpg",

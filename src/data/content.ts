@@ -43,7 +43,9 @@ export const rooms = [
   {
     title: "Comunidad oficial",
     name: "𝕮𝖔𝖒𝖚𝖓𝖎𝖉𝖆𝖉 𝖉𝖊 " + original,
-    image: "proyector",
+    image: "entrada",
+    pitch:
+      "La puerta a todos los grupos, actividades y novedades de nuestra comunidad.",
     description:
       "El punto de entrada a todos nuestros grupos, actividades y novedades.",
     cta: "Unirme a la comunidad",
@@ -53,6 +55,8 @@ export const rooms = [
     title: "Grupo principal",
     name: original,
     image: "popcorn",
+    pitch:
+      "Recomendaciones, debates y aportes diarios. De los clásicos al anime y los K-dramas.",
     description:
       "Debate sobre películas y personajes, recomienda series, K-dramas, anime, animación y documentales, y descubre los aportes diarios.",
     cta: "Entrar al grupo",
@@ -64,19 +68,27 @@ export const rooms = [
     title: "Cartelera VIP",
     name: "👑 𝐜ĮｎєƤђĮ𝓁𝔼ѕ VIP | CARTELERA 🎞️",
     image: "vip",
+    pitch: "Estrenos, películas y series sin chat.",
     description:
       "Estrenos, películas, series, K-dramas, anime, animación, documentales y noticias de cine en una cartelera sin mensajes de chat.",
     cta: c.vipByRequest ? "Solicitar acceso VIP" : "Acceder a la cartelera",
     url: vip,
-    highlights: vipRules,
+    highlights: [
+      "Solo publican administradores.",
+      "Mínimo una reacción semanal.",
+      "Expulsión automática con cero reacciones.",
+    ],
+    rules: vipRules,
+    rulesTitle: "Ver reglas completas",
   },
   {
     title: "CINEBOT",
     name: "🤖🎬 CINEBOT | CENTRO DE CONTROL 🎬🤖",
     image: "bot",
+    pitch: "Fichas, recomendaciones, trivias y juegos. Empieza con .menu.",
     description:
       "Escribe .menu para empezar. Busca películas, series, anime, animación, actores, actrices y personajes. Recibe recomendaciones personalizadas y participa en trivias, juegos, rankings y desafíos.",
-    cta: "Descubrir CINEBOT",
+    cta: "Entrar al grupo de WhatsApp",
     url: c.cinebotGroupUrl,
     rulesTitle: "Reglas de CINEBOT",
     rules: botRules,
