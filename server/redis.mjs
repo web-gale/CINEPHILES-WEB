@@ -1,6 +1,6 @@
 export function redis(env) {
-  const url = env.UPSTASH_REDIS_REST_URL,
-    token = env.UPSTASH_REDIS_REST_TOKEN;
+  const url = env.UPSTASH_REDIS_REST_URL?.trim(),
+    token = env.UPSTASH_REDIS_REST_TOKEN?.trim().replace(/^Bearer\s+/i, "");
   if (!token || !url) return null;
   return async function command(...args) {
     const response = await fetch(url, {

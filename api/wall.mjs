@@ -1,3 +1,4 @@
+import { checkRedis } from "../server/check-redis.mjs";
 import { createHmac, randomUUID } from "node:crypto";
 import { redis } from "../server/redis.mjs";
 import { enqueue, posts } from "../server/wall.mjs";
@@ -16,6 +17,12 @@ function field(value, min, max) {
 export async function wall(req, res, env) {
   res.setHeader("Cache-Control", "private, no-store");
   if (!["POST", "GET"].includes(req.method)) return res.status(405).end();
+  if (req.method === "GET" && req.query?.estado === "1") {
+    if (env.VERCEL_ENV !== "preview") return res.status(404).end();
+    const status = await checkRedis(env);
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    return res.status(status.ok ? 200 : 503).end(status.message);
+  }
   const command = redis(env);
   if (!command) return res.status(503).end();
   try {
