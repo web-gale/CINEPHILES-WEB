@@ -2,6 +2,8 @@ import { asset } from "../asset";
 import { useEffect, useRef, useState } from "react";
 import {
   Menu,
+  Search,
+  SlidersHorizontal,
   X,
   Ticket,
   Volume2,
@@ -15,12 +17,17 @@ import { community } from "../config/community";
 import { Join, Share } from "./Shared";
 import { motionAllowed } from "../motion";
 
+import { Projection } from "./Cinema";
+import { panel } from "../cinema";
+import { Auditorium } from "./Effects";
 const links = [
   ["inicio", "Inicio"],
 
   ["salas", "Salas"],
   ["cinebot", "CINEBOT"],
+  ["explorar", "Explorar"],
   ["especiales", "Especiales"],
+  ["club", "Club"],
 ];
 const more = [
   ["nosotros", "Nosotros"],
@@ -28,7 +35,7 @@ const more = [
   ["faq", "Preguntas frecuentes"],
 ];
 import { enabled, effect, setAudio, saveLocal } from "../audio";
-import { lightMode } from "../motion";
+import { useQuality } from "../motion";
 export function Header() {
   const [sound, setSound] = useState(enabled),
     [open, setOpen] = useState(false),
@@ -113,7 +120,7 @@ export function Header() {
           if ((e.target as Element).closest("a")) close();
         }}
       >
-        <a href="#inicio" className="brand">
+        <a href="#inicio" className="brand" aria-label="Cinephiles">
           <img src={asset(community.communityLogo)} alt="" />
           Cinephiles
         </a>
@@ -160,6 +167,22 @@ export function Header() {
           </div>
         </nav>
         <div className="tools">
+          <button
+            className="icon"
+            aria-label="Buscar películas y personas"
+            title="Buscar"
+            onClick={() => panel("search")}
+          >
+            <Search />
+          </button>
+          <button
+            className="icon"
+            aria-label="Ajustes de proyección"
+            title="Proyección y modo inmersivo"
+            onClick={() => panel("settings")}
+          >
+            <SlidersHorizontal />
+          </button>
           {typeof AudioContext !== "undefined" && (
             <button
               className="icon audio"
@@ -205,19 +228,14 @@ export function Header() {
   );
 }
 export function showIntro() {
-  try {
-    return (
-      motionAllowed() && !location.hash && !sessionStorage.getItem("premiere")
-    );
-  } catch {
-    return false;
-  }
+  return motionAllowed() && !location.hash;
 }
 function Dust() {
+  const mode = useQuality();
   return (
     <div className="dust" aria-hidden>
       {Array.from(
-        { length: lightMode() ? 8 : innerWidth < 1025 ? 20 : 36 },
+        { length: mode !== "ultra" ? 8 : innerWidth < 1025 ? 20 : 36 },
         (_, i) => (
           <i
             key={i}
@@ -237,6 +255,7 @@ function Dust() {
 export function Intro() {
   return (
     <div className="intro" aria-hidden="true">
+      <Auditorium />
       <div className="curtain" />
       <div className="curtain right" />
       <div className="beam" />
@@ -339,6 +358,7 @@ export function Theater() {
           />
         ))}
       </div>
+      <Projection />
       <div className="hero">
         <div className="crest">
           <i />

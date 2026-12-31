@@ -21,6 +21,12 @@ import "./layout.css";
 import "./stage.css";
 import "./experiences.css";
 import "./billboard.css";
+import { Screens, Discover } from "./components/Cinema";
+import { Effects } from "./components/Effects";
+import { Clue } from "./components/Clue";
+import { Club } from "./components/Club";
+import "./cinema.css";
+import "./effects.css";
 function About() {
   const statistics = {
     ...c.statistics,
@@ -46,9 +52,15 @@ function About() {
           <h2 className="reveal">
             No solo compartimos cine. <em>Compartimos experiencias.</em>
           </h2>
-          {about.map((text) => (
-            <p key={text}>{text}</p>
-          ))}
+          <p>{about[0]}</p>
+          <details>
+            <summary>
+              Más sobre nuestra historia <Plus />
+            </summary>
+            {about.slice(1).map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </details>
           <p>
             Desde el <time dateTime={c.foundedOn}>{foundation}</time>
           </p>
@@ -65,6 +77,7 @@ function About() {
             )}
           </div>
           <Share />
+          <Clue index={2} />
         </div>
       </div>
     </section>
@@ -124,6 +137,7 @@ function Rooms() {
             </article>
           ))}
         </div>
+        <Clue index={0} />
       </div>
     </section>
   );
@@ -212,24 +226,34 @@ function App() {
   useEffect(() => {
     if (!intro) return;
     const t = setTimeout(() => setIntro(false), 3500);
-    try {
-      sessionStorage.setItem("premiere", "1");
-    } catch {
-      /* privado */
-    }
     return () => clearTimeout(t);
   }, [intro]);
-  useEffect(setupMotion, []);
+  useEffect(() => {
+    let dispose = setupMotion();
+    const reset = () => {
+      dispose();
+      dispose = setupMotion();
+    };
+    window.addEventListener("quality", reset);
+    return () => {
+      dispose();
+      window.removeEventListener("quality", reset);
+    };
+  }, []);
   return (
     <>
       {intro && <Intro />}
       <div inert={intro}>
         <Header />
+        <Effects />
+        <Screens />
         <main>
           <Theater />
           <Rooms />
           <Bot />
+          <Discover />
           <Specials />
+          <Club />
           <Ticket />
           <About />
           <Team />

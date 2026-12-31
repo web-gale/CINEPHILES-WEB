@@ -1,18 +1,37 @@
+import { useSyncExternalStore } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { readLocal } from "./audio";
 gsap.registerPlugin(ScrollTrigger);
-export const motionAllowed = () =>
-  !matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const motionAllowed = () => quality() !== "light";
 export function lightMode() {
+  return quality() !== "ultra";
+}
+export function quality() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "light";
+  const override = readLocal("quality");
+  if (override === "light" || override === "balanced" || override === "ultra")
+    return override;
   const n = navigator as Navigator & {
     deviceMemory?: number;
     connection?: { saveData: boolean };
   };
-  return (
-    (n.hardwareConcurrency || 8) <= 4 ||
-    (n.deviceMemory || 8) <= 4 ||
-    !!n.connection?.saveData
-  );
+  if (n.connection?.saveData) return "light";
+  return (n.hardwareConcurrency || 8) <= 4 || (n.deviceMemory || 8) <= 4
+    ? "balanced"
+    : "ultra";
+}
+function onQualityChange(update: () => void) {
+  const media = matchMedia("(prefers-reduced-motion: reduce)");
+  media.addEventListener("change", update);
+  window.addEventListener("quality", update);
+  return () => {
+    media.removeEventListener("change", update);
+    window.removeEventListener("quality", update);
+  };
+}
+export function useQuality() {
+  return useSyncExternalStore(onQualityChange, quality);
 }
 export function setupMotion() {
   document.documentElement.classList.toggle("lite", lightMode());
@@ -35,6 +54,7 @@ export function setupMotion() {
   document.addEventListener("toggle", refresh, true);
   const mm = gsap.matchMedia();
   mm.add("(prefers-reduced-motion: no-preference)", () => {
+    if (!motionAllowed()) return;
     const hero = {
       trigger: ".theater",
       start: "top top",
@@ -104,6 +124,7 @@ export function setupMotion() {
   mm.add(
     "(hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference)",
     () => {
+      if (!motionAllowed()) return;
       const ctrl = new AbortController();
       const stage = document.querySelector<HTMLElement>(".theater")!;
       if (!lightMode())

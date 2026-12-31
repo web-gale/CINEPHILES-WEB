@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Dices, Play, Star } from "lucide-react";
+import { ArrowUpRight, Dices, Star } from "lucide-react";
 import { asset } from "../asset";
 import { type Recommendation } from "../data/catalog";
 import { motionAllowed } from "../motion";
 
+import { Trailer } from "./Cinema";
+import { openFilm, filmRef, stamp } from "../cinema";
 function Poster({ item }: { item: Recommendation }) {
   return (
     <img
@@ -68,6 +70,14 @@ export function Daily({
     <article className="daily" aria-busy={pending}>
       {pending ? (
         <div className="poster-placeholder" />
+      ) : filmRef(movie.tmdb) ? (
+        <button
+          className="daily-poster tilt"
+          aria-label={"Abrir ficha de " + movie.title}
+          onClick={() => openFilm(filmRef(movie.tmdb)!)}
+        >
+          <Poster key={movie.poster} item={movie} />
+        </button>
       ) : (
         <Poster key={movie.poster} item={movie} />
       )}
@@ -99,16 +109,14 @@ export function Daily({
             </p>
             {movie.tmdb && (
               <div className="movie-links">
-                {movie.trailer && (
-                  <a
-                    className="btn gold"
-                    href={movie.trailer}
-                    target="_blank"
-                    rel="noreferrer"
+                {movie.trailer && <Trailer url={movie.trailer} />}
+                {filmRef(movie.tmdb) && (
+                  <button
+                    className="btn"
+                    onClick={() => openFilm(filmRef(movie.tmdb)!)}
                   >
-                    <Play aria-hidden size={17} fill="currentColor" />
-                    Tráiler oficial
-                  </a>
+                    Dónde verla
+                  </button>
                 )}
                 <FilmLink item={movie} />
               </div>
@@ -176,7 +184,10 @@ export function Roulette({
       : matches.filter((v) =>
           v.tmdb ? v.tmdb !== pick?.tmdb : v.title !== pick?.title,
         );
-    setPick(pool[Math.floor(Math.random() * pool.length)]);
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    setPick(chosen);
+    stamp("Ruleta");
+    stamp(chosen.genres[0]);
     spin(!single && motionAllowed());
   }
 
@@ -192,7 +203,7 @@ export function Roulette({
         { transform: "translateX(calc(-1 * var(--poster) - 12px))" },
         { transform: "translateX(calc(-100% + 2 * var(--poster) + 12px))" },
       ],
-      { duration: 1750, easing: "cubic-bezier(.15,.55,.18,1)" },
+      { duration: 1750, easing: "cubic-bezier(.47,.03,.16,1)" },
     );
     animation.onfinish = () => spin(false);
     return () => animation.cancel();
@@ -249,8 +260,16 @@ export function Roulette({
           </small>
         )}
       </div>
-      <div className="slot" aria-hidden>
+      <div className={"slot" + (running ? " spinning" : pick ? " landed" : "")}>
+        {pick && !running && filmRef(pick.tmdb) && (
+          <button
+            aria-label={"Abrir ficha de " + pick.title + " en la ruleta"}
+            className="winning-poster"
+            onClick={() => openFilm(filmRef(pick.tmdb)!)}
+          />
+        )}
         <div
+          aria-hidden
           className={single || pending ? "strip single" : "strip"}
           ref={strip}
         >
@@ -273,6 +292,14 @@ export function Roulette({
               <summary>Ver sinopsis</summary>
               <p>{pick.summary}</p>
             </details>
+            {filmRef(pick.tmdb) && (
+              <button
+                className="btn"
+                onClick={() => openFilm(filmRef(pick.tmdb)!)}
+              >
+                Ficha y plataformas
+              </button>
+            )}
             <FilmLink item={pick} />
           </div>
         )}

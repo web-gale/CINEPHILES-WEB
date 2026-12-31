@@ -1,6 +1,7 @@
 import { asset } from "../asset";
 import { useState, useEffect, useRef } from "react";
-import { Play } from "lucide-react";
+import { Trailer } from "./Cinema";
+import { openFilm } from "../cinema";
 import {
   catalog,
   dayKey,
@@ -9,6 +10,7 @@ import {
 } from "../data/catalog";
 import { Daily, Roulette } from "./Recommendations";
 type Release = {
+  ref?: string;
   title: string;
   type: string;
   date?: string;
@@ -26,11 +28,17 @@ function Releases({ list }: { list: Release[] }) {
       <div className="rail" tabIndex={0} aria-label="Estrenos" role="region">
         {list.map((v, i) => (
           <article key={i}>
-            {v.poster && <img loading="lazy" src={v.poster} alt="" />}
+            {v.ref ? (
+              <button className="open-release" onClick={() => openFilm(v.ref!)}>
+                {v.poster && <img loading="lazy" src={v.poster} alt="" />}
+                {v.title} ↗
+              </button>
+            ) : (
+              <h4>{v.title}</h4>
+            )}
             <small>
               {v.type} · {v.region}
             </small>
-            <h4>{v.title}</h4>
             {v.date && (
               <time dateTime={v.date}>
                 {v.date.split("-").reverse().join("/")}
@@ -44,16 +52,7 @@ function Releases({ list }: { list: Release[] }) {
                 <p>{v.summary}</p>
               </details>
             )}
-            {v.trailer && (
-              <a
-                className="btn"
-                href={v.trailer}
-                rel="noreferrer"
-                target="_blank"
-              >
-                <Play /> Tráiler oficial
-              </a>
-            )}
+            {v.trailer && <Trailer url={v.trailer} />}
           </article>
         ))}
       </div>

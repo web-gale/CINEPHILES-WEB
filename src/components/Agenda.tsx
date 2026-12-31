@@ -9,7 +9,7 @@ type EventItem = {
   end: string;
   kind: string;
 };
-type PollItem = EventItem & { options: { name: string; poster: string }[] };
+type PollItem = EventItem & { options: { name: string; poster?: string }[] };
 const formatter = new Intl.DateTimeFormat("es-PY", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -37,7 +37,7 @@ function calendar(row: EventItem) {
     "data:text/calendar;charset=utf-8," + encodeURIComponent(lines.join("\r\n"))
   );
 }
-function Ballot({
+export function Ballot({
   row,
   open,
   finished,
@@ -60,6 +60,12 @@ function Ballot({
         const r = await fetch(url, { signal: c.signal });
         if (!r.ok) throw Error();
         const data = await r.json();
+        if (
+          !Array.isArray(data) ||
+          data.length !== row.options.length ||
+          data.some((n) => !Number.isSafeInteger(n) || n < 0)
+        )
+          throw Error();
         if (active) results(data);
       } catch {
         if (active) results(undefined);
@@ -114,7 +120,7 @@ function Ballot({
       <div className="candidates">
         {row.options.map((v, i) => (
           <div key={v.name}>
-            <img loading="lazy" src={asset(v.poster)} alt="" />
+            {v.poster && <img loading="lazy" src={asset(v.poster)} alt="" />}
             <strong>{v.name}</strong>
             {votes && (
               <>
@@ -145,7 +151,14 @@ function Ballot({
           compartir este límite.
         </small>
       )}
-      <p role="status">{msg || (!votes ? "Resultados no disponibles." : "")}</p>
+      <p role="status">
+        {msg ||
+          (!votes
+            ? row.id.startsWith("gala-")
+              ? "Votación no disponible. La organización debe habilitar el recuento compartido."
+              : "Resultados no disponibles."
+            : "")}
+      </p>
     </>
   );
 }

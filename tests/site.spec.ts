@@ -211,8 +211,9 @@ test.describe("movimiento", () => {
     await expect(page.locator(".intro")).toBeVisible();
     await expect(page.locator(".intro")).toHaveCount(0);
     await page.reload();
+    await expect(page.locator(".intro")).toBeVisible();
+    await expect(page.locator(".intro")).toHaveCount(0, { timeout: 6000 });
     await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator(".intro")).toHaveCount(0);
     await page.locator(".explore").click();
     await expect(page.locator("#salas h2")).toBeInViewport();
     await expect(page.locator("#salas h2")).toHaveCSS("clip-path", "none");
