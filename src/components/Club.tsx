@@ -11,7 +11,9 @@ import {
   ScanEye,
   Swords,
 } from "lucide-react";
-import { panel } from "../cinema";
+import { Art, useClub, year } from "./ClubCatalog";
+import { Credit } from "./Cinema";
+import { panel, online } from "../cinema";
 import { asset } from "../asset";
 import "../club.css";
 
@@ -96,6 +98,7 @@ const sections = [
   },
 ] as const;
 export function Club() {
+  const { films, remote, pending, reload } = useClub();
   const [tab, choose] = useState(0);
   return (
     <section id="club">
@@ -118,27 +121,60 @@ export function Club() {
           </div>
         </div>
         <div className="marquee" key={tab}>
-          {sections[tab].options.map(([path, title, line, Icon, poster], i) => (
-            <button
-              className="club-card tilt"
-              key={path}
-              onClick={() => panel(path)}
-            >
-              <img
-                alt=""
-                loading="lazy"
-                src={asset("/posters/" + poster + ".webp")}
-              />
-              <span className="club-order">
-                0{tab + 1} / 0{i + 1}
-                <ArrowUpRight size={20} />
-              </span>
-              <Icon size={30} />
-              <strong>{title}</strong>
-              <span>{line}</span>
-            </button>
-          ))}
+          {sections[tab].options.map(([path, title, line, Icon, poster], i) => {
+            const cover = tab === 0 && i < remote ? films[i] : null;
+            return (
+              <button
+                className={"club-card tilt" + (cover ? " movie-cover" : "")}
+                key={path}
+                onClick={() => panel(path)}
+              >
+                {cover ? (
+                  <Art key={cover.ref} film={cover} landscape />
+                ) : (
+                  <img
+                    alt=""
+                    loading="lazy"
+                    src={asset("/posters/" + poster + ".webp")}
+                  />
+                )}
+                <span className="club-order">
+                  0{tab + 1} / 0{i + 1}
+                  <ArrowUpRight size={20} />
+                </span>
+                <Icon size={30} />
+                <strong>{title}</strong>
+                <span>{line}</span>
+                {cover && (
+                  <span className="cover-credit">
+                    <span>{cover.title}</span> {year(cover)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
+        {tab === 0 && online && (
+          <div className="club-source">
+            {pending ? (
+              <small role="status">Cargando películas de TMDB…</small>
+            ) : (
+              <>
+                {remote > 0 && <Credit />}
+                {remote < 8 && (
+                  <small>
+                    {remote
+                      ? "Completamos la selección con películas locales."
+                      : "Usamos la selección local por ahora."}{" "}
+                    <button className="text-gold" onClick={reload}>
+                      Reintentar con TMDB
+                    </button>
+                  </small>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

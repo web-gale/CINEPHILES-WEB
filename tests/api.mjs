@@ -450,3 +450,85 @@ test("El muro exige moderación, rechaza suplantación de origen y separa la col
   assert.match(commands.at(-1)[4], /published/);
   await assert.rejects(review(moderate, "borrar", queued.id));
 });
+
+test("Club selecciona películas ya estrenadas con póster, género y sinopsis sin repetir título", async (t) => {
+  let allowPopular = true;
+  const calls = t.mock.method(globalThis, "fetch", async (url) => {
+    const search = new URL(url).searchParams;
+    if (search.get("sort_by") === "popularity.desc") {
+      if (!allowPopular) return new Response("", { status: 503 });
+      return Response.json({
+        results: [
+          film,
+          { ...film, id: 2, title: "Mañana", release_date: "2050-01-01" },
+          { ...film, id: 3, title: "Solo adultos", adult: true },
+          { ...film, id: 4, title: "Sin foto", poster_path: null },
+          { ...film, id: 5, title: "Otra serie", media_type: "tv" },
+          { ...film, id: 6, title: "Sinopsis vacía", overview: "" },
+        ],
+      });
+    }
+    return Response.json({
+      results: [
+        { ...film, id: 7, title: "Un clásico", backdrop_path: "/fondo.jpg" },
+        { ...film, id: 8, title: film.title.toUpperCase() },
+        film,
+      ],
+    });
+  });
+  const { body } = await screen({ view: "club" });
+  assert.deepEqual(
+    body.items.map((it) => it.ref),
+    ["movie/1", "movie/7"],
+  );
+  assert.deepEqual(body.items[0].genres, ["Drama", "Aventura"]);
+  assert.equal(
+    body.items[1].backdrop,
+    "https://image.tmdb.org/t/p/w1280/fondo.jpg",
+  );
+  assert.equal(body.items[0].summary, film.overview);
+  assert.equal(calls.mock.callCount(), 2);
+  for (const {
+    arguments: [url],
+  } of calls.mock.calls) {
+    const q = new URL(url);
+    assert.equal(q.pathname, "/3/discover/movie");
+    assert.equal(q.searchParams.get("primary_release_date.lte"), "2026-01-01");
+    assert.equal(q.searchParams.get("include_adult"), "false");
+  }
+  allowPopular = false;
+  assert.equal((await screen({ view: "club" })).body.items[0].ref, "movie/7");
+});
+test("El diagnóstico de Redis es exclusivo de Preview y no publica credenciales", async (t) => {
+  const check = { method: "GET", query: { estado: "1" } };
+  const staging = { ...env, VERCEL_ENV: "preview" };
+  let ok = false;
+  const calls = t.mock.method(globalThis, "fetch", async (_, opts) => {
+    const args = JSON.parse(opts.body);
+    assert.equal(args[0], "EVAL");
+    assert.match(args[3], /^cine:\{prueba-/);
+    return ok
+      ? Response.json({ result: 1 })
+      : Response.json({ error: "Token privado de prueba" }, { status: 401 });
+  });
+  assert.equal(
+    await wall(check, response(), { ...env, VERCEL_ENV: "production" }),
+    404,
+  );
+  assert.equal(await wall(check, response(), { VERCEL_ENV: "preview" }), 503);
+  assert.equal(
+    await wall(check, response(), {
+      ...staging,
+      UPSTASH_REDIS_REST_URL: "rediss://test",
+    }),
+    503,
+  );
+  assert.equal(calls.mock.callCount(), 0);
+  const denied = response();
+  assert.equal(await wall(check, denied, staging), 503);
+  assert.doesNotMatch(denied.body, /Token privado|example.invalid/);
+  ok = true;
+  const res = response();
+  assert.equal(await wall(check, res, staging), 200);
+  assert.match(res.body, /Redis conectado/);
+});

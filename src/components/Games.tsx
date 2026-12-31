@@ -1,12 +1,7 @@
 import { useState } from "react";
-import {
-  library,
-  online,
-  openFilm,
-  stamp,
-  useCinema,
-  type Movie,
-} from "../cinema";
+import { openFilm, stamp } from "../cinema";
+import { Art, useClub, year, type ClubFilm } from "./ClubCatalog";
+import { ArrowUpRight } from "lucide-react";
 import { readLocal, saveLocal, effect } from "../audio";
 import { ShareCard } from "./Member";
 function shuffled<T>(items: T[]) {
@@ -17,37 +12,88 @@ function shuffled<T>(items: T[]) {
   }
   return out;
 }
-const films = library.filter((v) => v.ref.startsWith("movie/"));
-function mystery() {
-  const answer = shuffled(films)[0];
+type Props = { films: ClubFilm[] };
+export const games = {
+  mystery: Mystery,
+  duel: Duel,
+  quiz: Quiz,
+  profile: Profile,
+};
+export function Game({ route }: { route: keyof typeof games }) {
+  const { films, pending, remote } = useClub();
+  const Component = games[route];
+  if (pending) return <p role="status">Preparando películas…</p>;
+  return (
+    <>
+      <Component films={films} />
+      <p>
+        <small>
+          {remote >= 8
+            ? "Películas de TMDB"
+            : remote
+              ? "TMDB y selección local"
+              : "Selección local"}
+        </small>
+      </p>
+    </>
+  );
+}
+function MovieResult({ film }: { film: ClubFilm }) {
+  return (
+    <button className="game-film" onClick={() => openFilm(film.ref)}>
+      <Art film={film} />
+      <span>
+        <strong>{film.title}</strong>
+        <span>
+          {[year(film), film.genres[0], film.score && "★ " + film.score]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+        <span>Ver ficha y plataformas ↗</span>
+      </span>
+    </button>
+  );
+}
+function synopsis(film: ClubFilm) {
+  const title = film.title.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
+  const wholeTitle = new RegExp(
+    "(?<![\\p{L}\\p{N}])" + title + "(?![\\p{L}\\p{N}])",
+    "giu",
+  );
+  const clue = film.summary.trim().replace(wholeTitle, "…");
+  return clue.length > 220
+    ? clue.slice(0, 220).replace(/\s+\S*$/, "") + "…"
+    : clue;
+}
+function mystery(films: ClubFilm[], previous?: ClubFilm) {
+  const answer = shuffled(films.filter((f) => f.ref !== previous?.ref))[0];
   return {
     answer,
     choices: shuffled([
       answer,
-      ...shuffled(films.filter((v) => v !== answer)).slice(0, 3),
+      ...shuffled(films.filter((v) => v.ref !== answer.ref)).slice(0, 3),
     ]),
   };
 }
-export function Mystery() {
-  const [round, set] = useState(mystery);
+function Mystery({ films }: Props) {
+  const [round, set] = useState(() => mystery(films));
   const [clues, more] = useState(1);
   const [pick, select] = useState("");
   const { answer, choices } = round;
   const hints = [
     answer.genres.join(" · "),
-    "Se estrenó en " + answer.date,
-    answer.summary,
+    "Se estrenó en " + year(answer),
+    synopsis(answer),
   ];
   return (
     <>
       <h2>Película misteriosa</h2>
       <div className="mystery">
-        <div className="blurry">
-          <img
-            style={{ filter: "blur(" + (pick ? 0 : 17 - clues * 4) + "px)" }}
-            src={answer.poster}
-            alt=""
-          />
+        <div
+          className="blurry"
+          style={{ filter: "blur(" + (pick ? 0 : 17 - clues * 4) + "px)" }}
+        >
+          <Art key={answer.ref} film={answer} />
         </div>
         <div>
           <span className="eyebrow">Pista {clues} de 3</span>
@@ -91,12 +137,18 @@ export function Mystery() {
               <button
                 className="btn gold"
                 onClick={() => {
-                  set(mystery());
+                  set(mystery(films, answer));
                   select("");
                   more(1);
                 }}
               >
                 Otra película
+              </button>
+              <button
+                className="text-gold game-link"
+                onClick={() => openFilm(answer.ref)}
+              >
+                Ver ficha <ArrowUpRight size={16} />
               </button>
             </>
           )}
@@ -106,14 +158,14 @@ export function Mystery() {
   );
 }
 
-function bracket() {
+function bracket(films: ClubFilm[]) {
   return shuffled(films).slice(0, 8);
 }
-export function Duel() {
-  const [pairs, update] = useState(bracket);
+function Duel({ films }: Props) {
+  const [pairs, update] = useState(() => bracket(films));
   const [size, round] = useState(8);
-  const [won, next] = useState<typeof films>([]);
-  function play(movie: (typeof films)[number]) {
+  const [won, next] = useState<ClubFilm[]>([]);
+  function play(movie: ClubFilm) {
     const winners = [...won, movie];
     if (pairs.length > 2) {
       next(winners);
@@ -148,9 +200,14 @@ export function Duel() {
             key={v.ref}
             onClick={() => (size === 1 ? openFilm(v.ref) : play(v))}
           >
-            <img alt="" src={v.poster} />
+            <Art film={v} />
             <strong>{v.title}</strong>
-            <span>{v.date}</span>
+            <span>
+              {year(v)} · {v.genres[0]}
+            </span>
+            {size === 1 && (
+              <span className="text-gold">Ver ficha y plataformas ↗</span>
+            )}
           </button>
         ))}
       </div>
@@ -159,7 +216,7 @@ export function Duel() {
           className="btn gold"
           onClick={() => {
             round(8);
-            update(bracket());
+            update(bracket(films));
           }}
         >
           Nuevo duelo
@@ -170,45 +227,44 @@ export function Duel() {
 }
 
 const levels = ["Fácil", "Medio", "Difícil"];
-function question(pool: Movie[], level: number, previous?: Movie) {
-  const options = shuffled(pool.filter((v) => v !== previous));
-  const correct = options[0];
-  const year = Number(correct.date!.slice(0, 4));
-  let prompt = "¿En qué año se estrenó «" + correct.title + "»?";
-  let answer = String(year);
-  let wrong = shuffled([-3, -2, -1, 1, 2, 3])
-    .slice(0, 3)
-    .map((n) => String(year + n));
-  if (level === 0) {
-    const target = correct.ref.startsWith("tv/") ? "una serie" : "una película";
-    prompt = "¿Cuál de estos títulos es " + target + "?";
-    answer = correct.title;
-    wrong = shuffled(
-      pool.filter(
-        (v) =>
-          v.ref.split("/")[0] !== correct.ref.split("/")[0] &&
-          v.title !== answer,
+function question(pool: ClubFilm[], level: number, previous?: ClubFilm) {
+  const correct = shuffled(pool.filter((f) => f.ref !== previous?.ref))[0];
+  const date = year(correct);
+  const other = shuffled(pool.filter((f) => f.ref !== correct.ref));
+  const different = other.filter((f) => year(f) !== date);
+  if (level === 0 || (level === 1 && different.length < 3)) {
+    return {
+      correct,
+      prompt: "¿A qué película pertenece esta sinopsis?",
+      hint: synopsis(correct),
+      answer: correct.title,
+      options: shuffled([correct, ...other.slice(0, 3)]).map((f) => f.title),
+    };
+  }
+  if (level === 1)
+    return {
+      correct,
+      prompt: "¿Qué película se estrenó en " + date + "?",
+      hint: "",
+      answer: correct.title,
+      options: shuffled([correct, ...different.slice(0, 3)]).map(
+        (f) => f.title,
       ),
-    )
-      .slice(0, 3)
-      .map((v) => v.title);
-  }
-  if (level === 1) {
-    prompt = "¿Qué título se estrenó en " + year + "?";
-    answer = correct.title;
-    wrong = options
-      .filter((v) => !v.date?.startsWith(String(year)) && v.title !== answer)
-      .slice(0, 3)
-      .map((v) => v.title);
-  }
+    };
+  const wrong = shuffled(
+    [-5, -4, -3, -2, -1, 1, 2, 3]
+      .map((delta) => Number(date) + delta)
+      .filter((y) => y <= new Date().getFullYear()),
+  ).slice(0, 3);
   return {
     correct,
-    prompt,
-    answer,
-    options: shuffled([...new Set([answer, ...wrong])]),
+    prompt: "¿En qué año se estrenó «" + correct.title + "»?",
+    hint: "",
+    answer: date,
+    options: shuffled([date, ...wrong.map(String)]),
   };
 }
-function Round({ pool, level }: { pool: Movie[]; level: number }) {
+function Round({ pool, level }: { pool: ClubFilm[]; level: number }) {
   const record = "trivia" + level;
   const [best, raise] = useState(() => Number(readLocal(record)) || 0);
   const [score, points] = useState(0);
@@ -232,6 +288,7 @@ function Round({ pool, level }: { pool: Movie[]; level: number }) {
         Racha {score} · Récord {best}
       </p>
       <h3>{q.prompt}</h3>
+      {q.hint && <p>{q.hint}</p>}
       <div className="answers">
         {q.options.map((option) => (
           <button
@@ -257,6 +314,7 @@ function Round({ pool, level }: { pool: Movie[]; level: number }) {
               ? "¡Correcto!"
               : "La respuesta era " + q.answer + "."}
           </p>
+          <MovieResult film={q.correct} />
           <button
             className="btn gold"
             onClick={() => {
@@ -271,17 +329,8 @@ function Round({ pool, level }: { pool: Movie[]; level: number }) {
     </>
   );
 }
-export function Quiz() {
+function Quiz({ films }: Props) {
   const [level, set] = useState(0);
-  const { data, pending } = useCinema("view=week");
-  const pool = [
-    ...new Map(
-      [...library, ...(data?.items || []).filter((v) => v.date)].map((v) => [
-        v.ref,
-        v,
-      ]),
-    ).values(),
-  ];
   return (
     <>
       <h2>Trivia infinita</h2>
@@ -292,19 +341,7 @@ export function Quiz() {
           </button>
         ))}
       </div>
-      {pending ? (
-        <p role="status">Preparando preguntas…</p>
-      ) : (
-        <Round key={level} level={level} pool={pool} />
-      )}
-      <p>
-        <small>
-          {online && data
-            ? "Catálogo local y tendencias de TMDB"
-            : "Selección local"}{" "}
-          · En series cuenta el año del primer episodio.
-        </small>
-      </p>
+      <Round key={level} level={level} pool={films} />
     </>
   );
 }
@@ -358,11 +395,21 @@ const roles = [
     "Las mejores historias empiezan cuando juntás a tu gente.",
   ],
 ];
-export function Profile() {
+const preferences = [
+  ["Aventura", "Acción", "Ciencia ficción"],
+  ["Misterio", "Crimen", "Suspenso"],
+  ["Comedia", "Fantasía", "Animación"],
+  ["Drama", "Familia", "Romance"],
+];
+function Profile({ films }: Props) {
   const [picks, choose] = useState<number[]>([]);
   const current = scenes[picks.length];
   const scores = roles.map((_, i) => picks.filter((v) => v === i).length);
   const winner = picks.find((n) => scores[n] === Math.max(...scores)) ?? 0;
+  const genres = preferences[winner];
+  const movie =
+    genres.map((g) => films.find((f) => f.genres.includes(g))).find(Boolean) ??
+    films[winner];
   return (
     <>
       {current ? (
@@ -392,7 +439,12 @@ export function Profile() {
             name={roles[winner][0]}
             line={roles[winner][1]}
             index={winner}
+            film={movie.title + " (" + year(movie) + ")"}
           />
+          <h3 className="profile-recommendation">
+            Una película para tu personaje
+          </h3>
+          <MovieResult film={movie} />
           <button className="text-gold" onClick={() => choose([])}>
             Repetir el test
           </button>

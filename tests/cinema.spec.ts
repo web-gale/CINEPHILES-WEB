@@ -219,3 +219,110 @@ test("El muro protege spoilers y los votos se registran por categoría", async (
   await expect(page.locator(".gala .winner")).toContainText("Lucrecia Martel");
   await expect(page.locator(".gala .candidates button")).toHaveCount(0);
 });
+
+test("Club carga una selección de TMDB para las portadas y los cuatro juegos", async ({
+  page,
+}) => {
+  const titles = Array.from({ length: 12 }, (_, i) => ({
+    ref: "movie/" + (i + 1000),
+    title: "Función " + (i + 1),
+    date: 2000 + i + "-08-15",
+    genres: [i === 0 ? "Aventura" : "Drama"],
+    poster: "/posters/" + i + ".webp",
+    backdrop: "/images/entrada.webp",
+    summary:
+      "Historia de Función " +
+      (i + 1) +
+      " en un pequeño pueblo. Función " +
+      (i + 1) +
+      " regresa.",
+    score: "8.1",
+  }));
+  let requests = 0;
+  await page.route("**/api/cinema?*", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    if (query.get("view") === "detail")
+      return route.fulfill({
+        json: titles.find((v) => v.ref === query.get("ref")),
+      });
+    if (query.get("view") === "club") {
+      requests++;
+      return route.fulfill({ json: { items: titles } });
+    }
+    return route.fulfill({ json: { items: [] } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:5182/#club");
+  await expect(page.locator(".movie-cover")).toHaveCount(4);
+  await expect(page.locator("#club")).toBeInViewport();
+  for (let i = 0; i < 4; i++) {
+    await expect(page.locator(".cover-credit").nth(i)).toContainText(
+      titles[i].title,
+    );
+    await expect(page.locator(".movie-cover img").nth(i)).toHaveAttribute(
+      "src",
+      titles[i].backdrop,
+    );
+  }
+  await club(page, "Película misteriosa");
+  const poster = page.locator(".blurry img");
+  const first = await poster.getAttribute("src");
+  const answer = titles.find((v) => v.poster === first)!;
+  await page.getByText("Otra pista").click();
+  await page.getByText("Otra pista").click();
+  await expect(page.locator(".mystery p").last()).not.toContainText(
+    answer.title,
+  );
+  await page
+    .locator(".answers")
+    .getByText(answer.title, { exact: true })
+    .click();
+  await expect(page.locator(".correct")).toHaveText(answer.title);
+  await page.getByText("Otra película").click();
+  await expect(poster).not.toHaveAttribute("src", first!);
+  await close(page);
+  await club(page, "Duelo de películas");
+  await expect(page.locator(".duel strong")).toHaveCount(2);
+  const entries = new Set<string>();
+  for (let i = 0; i < 7; i++) {
+    const names = await page.locator(".duel strong").allTextContents();
+    expect(names).toHaveLength(2);
+    names.forEach((name) => entries.add(name));
+    await page.locator(".duel button").first().click();
+  }
+  expect(entries.size).toBe(8);
+  expect([...entries].every((v) => v.startsWith("Función "))).toBe(true);
+  await close(page);
+  await club(page, "personaje");
+  for (let i = 0; i < 5; i++)
+    await page.locator(".answers button").first().click();
+  await expect(page.locator(".game-film strong")).toHaveText(titles[0].title);
+  await page.locator(".game-film").click();
+  await expect(page.locator(".sheet-top h2")).toHaveText(titles[0].title);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".holo canvas")).toBeVisible();
+  await close(page);
+  await club(page, "Trivia infinita");
+  await expect(page.locator(".answers button")).toHaveCount(4);
+  await page.locator(".answers button").first().click();
+  await expect(page.locator(".game-film strong")).toHaveText(/^Función /);
+  expect(requests).toBe(1);
+});
+test("El duelo completa ocho opciones cuando TMDB devuelve pocos títulos", async ({
+  page,
+}) => {
+  await page.route("**/api/cinema?*", (route) =>
+    route.fulfill({
+      json: {
+        items: [{ ...items[0], summary: "Una película", genres: ["Drama"] }],
+      },
+    }),
+  );
+  await page.goto("http://127.0.0.1:5182/#club");
+  await expect(page.locator(".movie-cover")).toHaveCount(1);
+  await club(page, "Duelo de películas");
+  await expect(page.getByText("TMDB y selección local")).toBeVisible();
+  for (let i = 0; i < 7; i++)
+    await page.locator(".duel button").first().click();
+  await expect(page.getByText("Nuevo duelo")).toBeVisible();
+});

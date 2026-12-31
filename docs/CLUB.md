@@ -21,13 +21,23 @@ La variable privada de lectura de TMDB es la misma que usa la cartelera. Ver [ac
 
 **Dónde verla** consulta los proveedores de TMDB con atribución a JustWatch. El país inicial es Paraguay. La persona puede elegir entre los 31 países y territorios de `src/data/markets.json`. La elección queda en el navegador y no se solicita geolocalización. Un país sin datos no hereda la oferta de otro. Un título puede tener proveedores diferentes para suscripción, alquiler, compra, contenido gratuito o con anuncios. Los estrenos internacionales se muestran por fecha original y la cuenta regresiva usa la medianoche de Asunción.
 
-Las efemérides cubren aniversarios de 5, 10, 15, 20, 25, 30, 40 y 50 años. Se intenta verificar un cumpleaños por día del índice editorial de `server/birthdays.mjs`. Solo se publica si coincide el día y mes en TMDB y la ficha no registra fallecimiento. La trivia combina tendencias fechadas y catálogo local. Si reorganizás `src/data/catalog.ts`, mantené la correspondencia de identificadores en `src/cinema.ts`.
+Las efemérides cubren aniversarios de 5, 10, 15, 20, 25, 30, 40 y 50 años. Se intenta verificar un cumpleaños por día del índice editorial de `server/birthdays.mjs`. Solo se publica si coincide el día y mes en TMDB y la ficha no registra fallecimiento.
+
+**Club → Juegos** comparte una consulta a `/api/cinema?view=club` entre las cuatro portadas y las partidas. La selección rota cada día y combina hasta 40 películas populares y bien valoradas que ya se estrenaron. Cada película tiene póster, fecha, géneros y sinopsis. El misterio esconde el título en la pista, el duelo enfrenta ocho títulos distintos y la trivia usa sinopsis y años de estreno. El test conserva sus personajes originales y recomienda una película según las respuestas. La tarjeta descargable incluye el título y el año.
+
+Con menos de ocho resultados, el Club completa el catálogo con películas de la selección local y ofrece volver a consultar TMDB. Si reorganizás `src/data/catalog.ts`, mantené la correspondencia de identificadores en `src/cinema.ts`.
 
 La preferencia de movimiento reducido del sistema tiene prioridad. El modo automático contempla ahorro de datos, memoria y procesadores disponibles. Las opciones, los récords, el número de credencial y los sellos se guardan en el navegador. Los nombres ingresados para las tarjetas se dibujan localmente.
 
 ## Votación y muro
 
-En la [configuración de Vercel](https://vercel.com/alvaro-galeano/cinephiles-web/settings/environment-variables) usá una instancia Upstash Redis autorizada, separada de producción. Agregá `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` con permiso de lectura y escritura en Preview para `feat/cinephiles-v2`, y volvé a desplegar. Sin servicio, la web deja deshabilitados los envíos. Nunca compartas esas variables ni las subas al repositorio.
+1. En [Upstash](https://console.upstash.com/), entrá en **Redis → Create Database**. Para aislar los votos de prueba, usá una base separada de producción, por ejemplo `cinephiles-preview`. Elegí el plan gratuito si está disponible.
+2. Abrí **REST API**. Copiá la URL HTTPS y el token con permisos de lectura y escritura. El token de solo lectura impide votar y enviar recomendaciones.
+3. En [Environment Variables de Vercel](https://vercel.com/alvaro-galeano/cinephiles-web/settings/environment-variables), elegí **Preview** y la rama `feat/cinephiles-v2` para ambas variables. Guardá la URL en `UPSTASH_REDIS_REST_URL` y el token en `UPSTASH_REDIS_REST_TOKEN`. Pegá solamente los valores, sin comillas ni `Bearer`. Marcá el token como **Sensitive**. Mantené ambos valores fuera del repositorio y del chat.
+4. En **Deployments**, buscá el último despliegue de esa rama y elegí **… → Redeploy**. Esperá el estado **Ready**.
+5. Abrí [Comprobar Redis](https://cinephiles-web-git-feat-cinephiles-v2-alvaro-galeano.vercel.app/api/wall?estado=1). Cuando veas **Redis conectado**, entrá en **Club → Comunidad**. Esta comprobación solo funciona en Preview. Escribe, lee y elimina datos temporales sin enviar votos ni mensajes al muro.
+
+Sin Redis la web deja deshabilitados los envíos.
 
 Las cuatro categorías y sus nominaciones iniciales son una selección editorial en `src/data/awards.json`. El recuento se separa por mes de Asunción y categoría. Se admite un voto por dirección IP y categoría, con las limitaciones de las redes compartidas. La edición anterior muestra los resultados y los empates. Evitá reordenar las opciones existentes, porque los votos se registran por índice. Si cambiás una lista, usá otro identificador para evitar atribuir votos anteriores a nuevos títulos.
 
@@ -47,4 +57,4 @@ No hay controles de administración públicos. Antes de abrir el muro a la comun
 
 ## Verificación
 
-Ejecutá `npm run build`, `node --test tests/api.mjs` y `npm test -- --fully-parallel` con Chromium disponible. Las pruebas locales de red usan respuestas controladas. El control opcional `node scripts/check-tmdb.mjs` usa los datos reales tras una compilación con la variable de lectura. No imprime la credencial.
+Ejecutá `npm run build`, `node --test tests/api.mjs` y `npm test -- --fully-parallel` con Chromium disponible. Las pruebas locales de red usan respuestas controladas. Para comprobar el ciclo de votos y moderación contra una base temporal local, ejecutá `node --test tests/redis.mjs` con `redis-server` y `redis-cli` instalados. El control opcional `node scripts/check-tmdb.mjs` usa los datos reales tras una compilación con la variable de lectura. No imprime la credencial.

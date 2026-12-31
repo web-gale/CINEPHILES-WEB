@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Trophy } from "lucide-react";
-import { Duel, Mystery, Profile, Quiz } from "./Games";
+import { Game, games } from "./Games";
 import { Member, Passport, SecretRoom } from "./Member";
 import { Ballot } from "./Agenda";
 import { useDay } from "../cinema";
@@ -200,10 +200,6 @@ function Wall() {
   );
 }
 const screens: Record<string, () => React.JSX.Element> = {
-  mystery: Mystery,
-  duel: Duel,
-  profile: Profile,
-  quiz: Quiz,
   passport: Passport,
   vip: Member,
   secret: SecretRoom,
@@ -211,6 +207,8 @@ const screens: Record<string, () => React.JSX.Element> = {
   awards: Awards,
 };
 export default function ClubPanel({ route }: { route: string }) {
+  if (Object.hasOwn(games, route))
+    return <Game route={route as keyof typeof games} />;
   const Component = screens[route];
   return Component ? <Component /> : null;
 }

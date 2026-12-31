@@ -1,3 +1,4 @@
+import { genreLabels } from "../server/genres.mjs";
 import {
   tmdbToken,
   tmdbQuery,
@@ -116,6 +117,55 @@ async function detail(query, ref) {
 function offset(day, n) {
   return new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
 }
+// Dos selecciones complementarias. Cada partida usa un conjunto estable y
+// puede continuar si TMDB deja de responder después de la carga inicial.
+async function clubMovies(query, day) {
+  const page = 1 + ((Date.parse(day) / 86400000) % 6);
+  const sources = await Promise.allSettled(
+    ["popularity.desc", "vote_average.desc"].map((sort_by) =>
+      query("discover/movie", {
+        sort_by,
+        page: String(page),
+        include_adult: "false",
+        include_video: "false",
+        "primary_release_date.lte": day,
+        "vote_count.gte": sort_by === "popularity.desc" ? "300" : "2000",
+        "vote_average.gte": "6",
+      }),
+    ),
+  );
+  if (sources.every((r) => r.status === "rejected")) throw Error("TMDB");
+  const films = new Map();
+  const names = new Set();
+  const rows = sources.map((r) =>
+    r.status === "fulfilled" ? (r.value.results ?? []) : [],
+  );
+  for (let n = 0; n < 20; n++)
+    for (const batch of rows) {
+      const movie = batch[n];
+      if (
+        !movie ||
+        (movie.media_type && movie.media_type !== "movie") ||
+        !movie.overview?.trim()
+      )
+        continue;
+      const [base] = list([movie], "movie");
+      if (
+        !base?.poster ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(base.date) ||
+        base.date > day ||
+        films.has(base.ref)
+      )
+        continue;
+      const genres = genreLabels(movie);
+      const name = base.title.normalize("NFKC").toLocaleLowerCase("es");
+      if (!genres.length || names.has(name)) continue;
+      names.add(name);
+      films.set(base.ref, { ...base, genres, summary: movie.overview.trim() });
+    }
+  return { day, items: [...films.values()] };
+}
+
 async function calendar(query, day) {
   const first = offset(day, 1),
     last = offset(day, 90);
@@ -164,6 +214,9 @@ export async function cinema(req, res, token, now = new Date()) {
   let result;
   try {
     switch (view) {
+      case "club":
+        result = await clubMovies(query, day);
+        break;
       case "week": {
         const r = await query("trending/all/week");
         result = {

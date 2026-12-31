@@ -211,7 +211,7 @@ function Rail({
     </div>
   );
 }
-function Credit() {
+export function Credit() {
   return (
     <small className="tmdb-credit">
       <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">

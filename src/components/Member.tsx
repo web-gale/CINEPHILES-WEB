@@ -19,11 +19,13 @@ export function ShareCard({
   line,
   index,
   number,
+  film,
 }: {
   name: string;
   line: string;
   index: number;
   number?: string;
+  film?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, set] = useState(false);
@@ -86,9 +88,14 @@ export function ShareCard({
       ctx.fillStyle = "#f8d48c";
       ctx.font = "600 25px Manrope";
       ctx.fillText(
-        vip ? "Coleccionable  •  Sin valor de acceso" : "CINEPHILES ORIGINALS",
+        vip
+          ? "Coleccionable  •  Sin valor de acceso"
+          : film
+            ? "Tu película · " + film
+            : "CINEPHILES ORIGINALS",
         90,
         658,
+        630,
       );
       set(true);
     }
@@ -96,7 +103,7 @@ export function ShareCard({
     return () => {
       live = false;
     };
-  }, [name, line, index, vip, number]);
+  }, [name, line, index, vip, number, film]);
   async function output(share = false) {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.current!.toBlob(resolve),

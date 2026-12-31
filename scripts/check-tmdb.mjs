@@ -12,6 +12,7 @@ const expected = new Set([
   "/api/releases",
   "/api/recommendations",
   "/api/cinema",
+  "view=club",
 ]);
 for (const name of await readdir(assets)) {
   if (!name.endsWith(".js")) continue;
@@ -67,6 +68,39 @@ if (
   !week.items.some((v) => v.ref.startsWith("movie/") && v.backdrop)
 )
   throw Error("Faltan tendencias o fondos.");
+const club = await get(cinema, { view: "club" });
+const films = club.items.filter(
+  (film) =>
+    film.ref.startsWith("movie/") &&
+    film.title &&
+    film.date &&
+    film.date <= club.day &&
+    film.genres?.length &&
+    film.summary &&
+    film.poster?.startsWith("https://image.tmdb.org/t/p/"),
+);
+if (
+  new Set(films.map((film) => film.ref)).size < 8 ||
+  films.length !== club.items.length
+)
+  throw Error("Faltan películas completas para el Club.");
+async function hasImage(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    await res.body?.cancel();
+    return res.ok && res.headers.get("content-type")?.startsWith("image/");
+  } catch {
+    return false;
+  }
+}
+await Promise.all(
+  films.slice(0, 4).map(async ({ backdrop, poster }) => {
+    if (backdrop && (await hasImage(backdrop))) return;
+    if (!(await hasImage(poster))) throw Error("Falta una portada del Club.");
+  }),
+);
+console.log("Películas del Club recibidas", films.length);
+console.log("Las cuatro portadas del Club están disponibles.");
 const found = await get(cinema, { view: "search", q: "Interstellar" });
 if (!found.items.some((v) => v.ref === "movie/157336"))
   throw Error("No se encontró la ficha solicitada.");

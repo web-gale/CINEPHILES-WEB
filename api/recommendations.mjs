@@ -1,3 +1,4 @@
+import { genreLabels } from "../server/genres.mjs";
 import {
   asuncionDay,
   officialTrailer,
@@ -16,37 +17,6 @@ const dailyIds = [
   489, 55, 8587, 16869, 38, 1417, 20352, 8358,
 ];
 
-// Nombres comunes para los filtros de cine y televisión.
-const genres = {
-  12: "Aventura",
-  14: "Fantasía",
-  16: "Animación",
-  18: "Drama",
-  27: "Terror",
-  28: "Acción",
-  35: "Comedia",
-  36: "Historia",
-  37: "Wéstern",
-  53: "Suspenso",
-  80: "Crimen",
-  99: "Documental",
-  878: "Ciencia ficción",
-  9648: "Misterio",
-  10402: "Música",
-  10749: "Romance",
-  10751: "Familia",
-  10752: "Bélica",
-  10759: ["Acción", "Aventura"],
-  10762: "Infantil",
-  10763: "Noticias",
-  10764: "Reality",
-  10765: ["Ciencia ficción", "Fantasía"],
-  10766: "Telenovela",
-  10767: "Entrevistas",
-  10768: "Guerra y política",
-  10770: "Película de TV",
-};
-
 function card(item, media, type, day) {
   const date = item.release_date || item.first_air_date;
   const title = (item.title || item.name)?.trim();
@@ -60,12 +30,10 @@ function card(item, media, type, day) {
     !/^\/[\w.-]+$/.test(item.poster_path)
   )
     return null;
-  const ids = item.genre_ids ?? item.genres?.map((g) => g.id) ?? [];
-  const labels = [...new Set(ids.flatMap((id) => genres[id] ?? []))];
   return {
     title,
     type,
-    genres: labels,
+    genres: genreLabels(item),
     year: date.slice(0, 4),
     summary: item.overview.trim(),
     poster: "https://image.tmdb.org/t/p/w342" + item.poster_path,

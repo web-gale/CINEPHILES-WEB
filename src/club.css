@@ -352,3 +352,125 @@
     background: linear-gradient(#11070655, #0e0b0dd9 70%);
   }
 }
+
+.club-card.movie-cover {
+  min-height: clamp(366px, 33vw, 465px);
+  border-color: #d6ab6d78;
+}
+.movie-cover:before {
+  background: linear-gradient(
+    180deg,
+    #05040a9c,
+    transparent 24%,
+    #0c080bc2 51%,
+    #100b0d 83%
+  );
+}
+.club-card .cover-credit {
+  margin-top: 18px;
+  border-top: 1px solid #ebca874a;
+  width: 100%;
+  padding-top: 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #d5c1a3;
+  font-variant-numeric: tabular-nums;
+}
+.club-card .cover-credit span {
+  color: var(--light);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.club-source {
+  min-height: 46px;
+}
+#club .club-source small.tmdb-credit {
+  margin: 18px 0 0;
+  max-width: 100%;
+}
+.club-card img.art-unavailable,
+.blurry img.art-unavailable,
+.duel img.art-unavailable,
+.game-film img.art-unavailable {
+  object-fit: contain;
+  padding: 12%;
+  background: #27161a;
+}
+.game-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  padding: 0 14px;
+}
+.blurry {
+  transition: filter 0.4s;
+}
+.game-film {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 18px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 16px 0;
+  background: linear-gradient(120deg, #411a1f77, #180e1300);
+}
+.game-film:hover {
+  border-color: var(--gold);
+}
+.game-film img {
+  width: clamp(60px, 12vw, 90px);
+  flex: none;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.game-film > span {
+  display: grid;
+  gap: 6px;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.game-film strong {
+  font: 600 clamp(20px, 2.5vw, 28px) Playfair;
+}
+.game-film span span:last-child {
+  color: var(--light);
+  font-weight: 650;
+}
+.screen-body .profile-recommendation {
+  margin-top: 1.2em;
+}
+@media (max-width: 699px) {
+  .club-card.movie-cover {
+    min-height: 310px;
+    padding: 14px;
+  }
+  .club-card .cover-credit {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .club-card .cover-credit span {
+    font-size: 12px;
+    max-width: 100%;
+  }
+}
+@media (max-width: 400px) {
+  .club-card.movie-cover {
+    min-height: 280px;
+    padding: 20px;
+  }
+  .club-card .cover-credit {
+    flex-direction: row;
+    gap: 10px;
+  }
+}

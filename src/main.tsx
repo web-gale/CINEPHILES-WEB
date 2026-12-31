@@ -1,5 +1,5 @@
 import { asset } from "./asset";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Plus, ArrowUp } from "lucide-react";
 import { Header, Theater, Intro, showIntro } from "./components/Theater";
@@ -24,6 +24,7 @@ import "./billboard.css";
 import { Screens, Discover } from "./components/Cinema";
 import { Effects } from "./components/Effects";
 import { Clue } from "./components/Clue";
+import { ClubCatalog } from "./components/ClubCatalog";
 import { Club } from "./components/Club";
 import "./cinema.css";
 import "./effects.css";
@@ -223,6 +224,14 @@ function Footer() {
 }
 function App() {
   const [intro, setIntro] = useState(showIntro);
+  // Cuando el navegador procesa el enlace antes de montar React, todavía
+  // no existe el destino de la sección.
+  useLayoutEffect(() => {
+    if (!location.hash || scrollY !== 0) return;
+    const destination = document.getElementById(location.hash.slice(1));
+    if (destination?.matches("main>section"))
+      destination.scrollIntoView({ behavior: "instant" });
+  }, []);
   useEffect(() => {
     if (!intro) return;
     const t = setTimeout(() => setIntro(false), 3500);
@@ -264,4 +273,8 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <ClubCatalog>
+    <App />
+  </ClubCatalog>,
+);
