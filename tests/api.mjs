@@ -264,3 +264,189 @@ test("La ruleta agrupa cuatro formatos, deduplica y conserva las categorías dis
   );
   assert.equal(await picks(req, response()), 405);
 });
+import { cinema } from "../api/cinema.mjs";
+import { ballots } from "../api/polls.mjs";
+import { wall } from "../api/wall.mjs";
+import { review } from "../server/wall.mjs";
+import { birthday } from "../server/birthdays.mjs";
+
+async function screen(query) {
+  const res = response();
+  await cinema({ method: "GET", query }, res, "clave-de-prueba", new Date(now));
+  assert.doesNotMatch(JSON.stringify(res.body || ""), /clave-de-prueba/);
+  return res;
+}
+test("Ficha y disponibilidad por país sin filtrar enlaces arbitrarios ni credenciales", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls++;
+    assert.equal(opts.headers.Authorization, "Bearer clave-de-prueba");
+    const path = new URL(url).pathname;
+    if (path.endsWith("/watch/providers"))
+      return Response.json({
+        results: {
+          CA: {
+            link: "https://www.themoviedb.org/movie/1/watch?locale=CA",
+            rent: [{ provider_name: "X" }, { provider_name: "X" }],
+          },
+          US: { link: "javascript:alert(1)", free: [{ provider_name: "Z" }] },
+          PY: { flatrate: [{ provider_name: "Y" }] },
+          DE: { buy: [{ provider_name: "B" }] },
+        },
+      });
+    return Response.json({
+      ...film,
+      credits: {
+        cast: [{ name: "Artista", id: 42 }],
+        crew: [{ name: "Director", id: 3, job: "Director" }],
+      },
+      similar: {
+        results: [
+          { ...film, id: 4 },
+          { ...film, adult: true, id: 5 },
+        ],
+      },
+    });
+  });
+  for (const ref of [
+    "movie/1/videos",
+    "movie/0",
+    "person/..",
+    "tv/8?api_key=a",
+    ["movie/1"],
+  ])
+    assert.equal((await screen({ view: "detail", ref })).code, 400);
+  assert.equal(calls, 0);
+  const { body: data } = await screen({ view: "detail", ref: "movie/1" });
+  assert.deepEqual(data.markets.CA.options.rent, ["X"]);
+  assert.equal(data.markets.US.link, null);
+  assert.equal(data.markets.DE, undefined);
+  assert.deepEqual(data.markets.PY.options.flatrate, ["Y"]);
+  assert.equal(data.directors[0].ref, "person/3");
+  assert.equal(data.cast[0].title, "Artista");
+  assert.equal(data.related.length, 1);
+});
+test("Tendencias, búsquedas, calendario y efemérides separan personas, títulos y fechas", async (t) => {
+  const actor = { id: 44, name: "Actor", media_type: "person" };
+  const movie = { ...film, media_type: "movie" };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith("discover/movie")) {
+      const date = searchParams.get("primary_release_date.gte");
+      return Response.json({
+        results: [
+          { ...film, release_date: date },
+          { ...film, id: 2, release_date: "2030-03-05" },
+        ],
+      });
+    }
+    if (pathname.endsWith("person/44"))
+      return Response.json({
+        ...actor,
+        birthday: "1998-01-01",
+        combined_credits: {
+          cast: [movie],
+          crew: [{ ...movie, job: "Director" }],
+        },
+      });
+    return Response.json({
+      results: [
+        actor,
+        ...Array.from({ length: 15 }, (_, i) => ({ ...movie, id: i + 1 })),
+      ],
+    });
+  });
+  const week = (await screen({ view: "week" })).body;
+  assert.equal(week.items.length, 10);
+  assert.equal(week.items[0].ref, "movie/1");
+  const search = await screen({ view: "search", q: "prueba" });
+  assert.equal(search.body.items[0].ref, "person/44");
+  assert.equal((await screen({ view: "search", q: "a" })).code, 400);
+  const actorSheet = (await screen({ view: "detail", ref: "person/44" })).body;
+  assert.equal(actorSheet.related.length, 1);
+  const calendar = (await screen({ view: "calendar" })).body;
+  assert.equal(calendar.items.length, 1);
+  assert.equal(calendar.items[0].date, "2026-01-02");
+  const anniversaries = (await screen({ view: "history" })).body;
+  assert.equal(anniversaries.birthdays[0].title, actor.name);
+  assert.equal(anniversaries.items[0].date, "2021-01-01");
+  assert.equal(
+    await birthday(
+      async (path) =>
+        path === "search/person"
+          ? { results: [actor] }
+          : { ...actor, birthday: "2000-02-01" },
+      "2026-02-29",
+    ),
+    null,
+  );
+});
+test("La gala mensual usa la fecha de Asunción y permite consultar la edición anterior", () => {
+  const rows = ballots(new Date("2026-02-01T02:59:59Z"));
+  assert.equal(rows.length, 8);
+  assert.equal(rows[0].id, "gala-2025-12-film");
+  assert.equal(rows[4].id, "gala-2026-01-film");
+  assert.equal(rows[4].end, "2026-02-01T03:00:00.000Z");
+  assert.equal(ballots(new Date(rows[4].end))[0].id, rows[4].id);
+});
+test("El muro exige moderación, rechaza suplantación de origen y separa la cola privada", async (t) => {
+  const headers = {
+    ...req.headers,
+    host: "cine.example",
+    origin: "https://cine.example",
+  };
+  const message = {
+    method: "POST",
+    headers,
+    body: {
+      alias: "Sol",
+      title: "La visita",
+      opinion: "La historia es increíble",
+      spoiler: true,
+    },
+  };
+  const commands = [];
+  let queued;
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    const command = JSON.parse(init.body);
+    commands.push(command);
+    assert.ok(!init.body.includes(headers["x-real-ip"]));
+    if (command[0] === "LRANGE") return Response.json({ result: [] });
+    queued = JSON.parse(command.at(-1));
+    return Response.json({ result: commands.length === 1 ? 1 : 0 });
+  });
+  assert.equal(await wall(message, response(), {}), 503);
+  assert.equal(
+    await wall(
+      { ...message, headers: { ...headers, origin: "https://otro.example" } },
+      response(),
+      env,
+    ),
+    403,
+  );
+  assert.equal(
+    await wall(
+      {
+        ...message,
+        body: { ...message.body, opinion: "https://otro.example" },
+      },
+      response(),
+      env,
+    ),
+    400,
+  );
+  assert.equal(commands.length, 0);
+  assert.equal(await wall(message, response(), env), 202);
+  assert.equal(queued.spoiler, true);
+  assert.equal(await wall(message, response(), env), 429);
+  const read = response();
+  await wall({ method: "GET" }, read, env);
+  assert.deepEqual(read.body, []);
+  assert.match(commands[0][3], /pending/);
+  assert.match(commands[2][1], /published/);
+  const moderate = (...args) => commands.push(args);
+  await review(moderate, "aprobar", queued.id);
+  assert.match(commands.at(-1)[3], /pending/);
+  assert.match(commands.at(-1)[4], /published/);
+  await assert.rejects(review(moderate, "borrar", queued.id));
+});

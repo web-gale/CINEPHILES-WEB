@@ -1,5 +1,6 @@
 // Prueba opcional después de compilar en un entorno con la variable privada.
 import { readFile, readdir } from "node:fs/promises";
+import cinema from "../api/cinema.mjs";
 import releases from "../api/releases.mjs";
 import recommendations from "../api/recommendations.mjs";
 import { tmdbToken } from "../server/tmdb.mjs";
@@ -7,7 +8,11 @@ import { tmdbToken } from "../server/tmdb.mjs";
 const token = tmdbToken();
 if (!token) throw Error("Falta la variable de lectura de TMDB.");
 const assets = new URL("../dist/assets/", import.meta.url);
-const expected = new Set(["/api/releases", "/api/recommendations"]);
+const expected = new Set([
+  "/api/releases",
+  "/api/recommendations",
+  "/api/cinema",
+]);
 for (const name of await readdir(assets)) {
   if (!name.endsWith(".js")) continue;
   const bundle = await readFile(new URL(name, assets), "utf8");
@@ -16,7 +21,7 @@ for (const name of await readdir(assets)) {
 }
 if (expected.size) throw Error("Faltan consultas de TMDB en el cliente.");
 
-async function get(handler) {
+async function get(handler, query = {}) {
   const response = {
     setHeader() {},
     status(code) {
@@ -27,7 +32,7 @@ async function get(handler) {
       this.body = data;
     },
   };
-  await handler({ method: "GET", query: {} }, response);
+  await handler({ method: "GET", query }, response);
   if (response.code !== 200) throw Error("No se pudo consultar TMDB.");
   return response.body;
 }
@@ -56,3 +61,39 @@ const weekly = await get(releases);
 if (!weekly.some((item) => item.title && item.date && item.poster))
   throw Error("No hay estrenos con fecha y póster.");
 console.log("Estrenos recibidos", weekly.length);
+const week = await get(cinema, { view: "week" });
+if (
+  week.items.length !== 10 ||
+  !week.items.some((v) => v.ref.startsWith("movie/") && v.backdrop)
+)
+  throw Error("Faltan tendencias o fondos.");
+const found = await get(cinema, { view: "search", q: "Interstellar" });
+if (!found.items.some((v) => v.ref === "movie/157336"))
+  throw Error("No se encontró la ficha solicitada.");
+const details = await get(cinema, { view: "detail", ref: "movie/157336" });
+if (
+  !details.cast.length ||
+  !details.directors.length ||
+  !details.related.length
+)
+  throw Error("Faltan créditos o similares.");
+const regions = Object.keys(details.markets);
+if (
+  !regions.includes("CA") ||
+  !regions.includes("US") ||
+  !regions.some((code) => ["MX", "AR", "CO", "PY", "BR", "CL"].includes(code))
+)
+  throw Error("Faltan datos regionales.");
+const person = await get(cinema, {
+  view: "detail",
+  ref: details.directors[0].ref,
+});
+if (!person.related.length) throw Error("No se obtuvo la filmografía.");
+const upcoming = await get(cinema, { view: "calendar" });
+if (!upcoming.items.length) throw Error("No hay próximos estrenos.");
+const past = await get(cinema, { view: "history" });
+if (!past.items.length && !past.birthdays.length)
+  throw Error("No se recibieron efemérides.");
+console.log(
+  "Búsqueda, tendencias, créditos, efemérides, estrenos y disponibilidad de TMDB comprobados.",
+);

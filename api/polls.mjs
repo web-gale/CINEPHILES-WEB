@@ -1,4 +1,7 @@
 import { createHmac } from "node:crypto";
+import { redis } from "../server/redis.mjs";
+import { asuncionDay } from "../server/tmdb.mjs";
+import awards from "../src/data/awards.json" with { type: "json" };
 import program from "../src/data/program.json" with { type: "json" };
 // Un solo comando atómico por voto. La huella caduca tras el cierre.
 const vote = `
@@ -14,20 +17,7 @@ export async function poll(req, res, config, env, now = Date.now()) {
   const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token } = env;
   if (!url || !token) return res.status(503).end();
   const key = "cine:{" + row.id + "}";
-  async function command(...args) {
-    const r = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + token,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(args),
-      signal: AbortSignal.timeout(4500),
-    });
-    const { result, error } = await r.json();
-    if (!r.ok || error) throw Error("Redis");
-    return result;
-  }
+  const command = redis(env);
   try {
     if (req.method === "POST") {
       if (!req.headers["content-type"]?.startsWith("application/json"))
@@ -71,6 +61,26 @@ export async function poll(req, res, config, env, now = Date.now()) {
     return res.status(503).end();
   }
 }
+export function ballots(now) {
+  const [year, month] = asuncionDay(now).split("-").map(Number);
+  const first = (delta) =>
+    new Date(Date.UTC(year, month - 1 + delta, 1, 3)).toISOString();
+  return [-1, 0].flatMap((delta) =>
+    awards.map((row) => ({
+      ...row,
+      id: "gala-" + first(delta).slice(0, 7) + "-" + row.id,
+      start: first(delta),
+      end: first(delta + 1),
+    })),
+  );
+}
 export default function handler(req, res) {
-  return poll(req, res, program.polls, process.env);
+  const now = new Date();
+  return poll(
+    req,
+    res,
+    [...program.polls, ...ballots(now)],
+    process.env,
+    now.getTime(),
+  );
 }

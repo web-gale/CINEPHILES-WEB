@@ -52,6 +52,7 @@ export async function weekly(token, now = new Date()) {
       const date =
         dates?.[0] || m.first_air_date || (!m.py ? m.release_date : null);
       return {
+        ref: m.type + "/" + m.id,
         title: m.title || m.name,
         date,
         region: m.py ? "Paraguay" : "Internacional",
